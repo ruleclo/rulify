@@ -5,7 +5,7 @@ import { Download, Share, SquarePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { promptInstall, useInstallState } from "@/lib/pwa";
 
-const DISMISS_KEY = "karmify_install_dismissed";
+const DISMISS_KEY = "rulify_install_dismissed";
 
 const subscribeNothing = () => () => {};
 function readDismissed() {

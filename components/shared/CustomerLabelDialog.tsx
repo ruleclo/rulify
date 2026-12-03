@@ -24,7 +24,7 @@ const PAGE_RULES: Record<Paper, string> = {
   a4: "@media print { @page { size: A4; margin: 0; } }",
 };
 
-const PAPER_STORAGE_KEY = "karmify_label_paper";
+const PAPER_STORAGE_KEY = "rulify_label_paper";
 
 function readSavedPaper(): Paper {
   try {

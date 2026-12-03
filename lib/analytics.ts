@@ -201,7 +201,7 @@ export const CHANNEL_LABELS: Record<ChannelKey, string> = {
   delivery: "Other shop delivery",
 };
 export const CHANNEL_NOTES: Record<ChannelKey, string> = {
-  website: "Placed on karmaluoriginals.com",
+  website: "Placed on the website",
   upaya: "Shop orders sent with Upaya",
   instant: "Walk-in sales sent with Yango",
   store: "Walk-in sales at the till",

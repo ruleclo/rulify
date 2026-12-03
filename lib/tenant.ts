@@ -13,11 +13,11 @@ export type Tenant = {
 };
 
 // Running locally (`next dev`) signs in through Clerk's development instance,
-// whose user IDs differ from production's. KARMIFY_DEV_USER_ID maps that login
+// whose user IDs differ from production's. RULIFY_DEV_USER_ID maps that login
 // to a production user so a local copy opens the same store. Never applies to
 // a production build.
 function localUserId(clerkUserId: string) {
-  const mapped = process.env.KARMIFY_DEV_USER_ID?.trim();
+  const mapped = process.env.RULIFY_DEV_USER_ID?.trim();
   return process.env.NODE_ENV === "development" && mapped ? mapped : clerkUserId;
 }
 
@@ -39,15 +39,15 @@ export const getTenant = cache(async (): Promise<Tenant | null> => {
   }
 
   // A login with no store. Rulify is the shop's own back office, so a stranger
-  // who signs up gets nothing unless KARMIFY_OPEN_SIGNUP=true (for setting up a
+  // who signs up gets nothing unless RULIFY_OPEN_SIGNUP=true (for setting up a
   // brand-new shop). Clerk's sign-up should also be set to Restricted.
-  if (process.env.KARMIFY_OPEN_SIGNUP !== "true") return null;
+  if (process.env.RULIFY_OPEN_SIGNUP !== "true") return null;
 
   // First login (or a legacy user without a store): provision their store.
   const clerkUser = existing ? null : await currentUser();
   const email = existing?.email
     ?? clerkUser?.emailAddresses[0]?.emailAddress
-    ?? `clerk_${userId}@karmify.com`;
+    ?? `clerk_${userId}@rulify.invalid`;
   const name = existing?.name
     ?? (`${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() || "Rulify User");
 

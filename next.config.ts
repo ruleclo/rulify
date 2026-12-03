@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV === "development";
 
 /**
- * Clerk's sign-in server (e.g. https://clerk.karmaluoriginals.com), read from the
+ * Clerk's sign-in server (e.g. https://clerk.ruleclo.com), read from the
  * publishable key, which is "pk_live_" + base64("<host>$"). Empty if it can't be read.
  */
 function clerkFrontendApi() {

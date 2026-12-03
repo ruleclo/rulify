@@ -27,7 +27,7 @@ export function notificationCategory(n: NotificationLike): NotificationCategory 
   return "other";
 }
 
-const INVOICE = /\bINV-\d{8}-\d+\b/;
+const INVOICE = /\bRULE-\d{8}-\d+\b/;
 const PURCHASE_ORDER = /\bPO-\d{8}-\d+\b/;
 const QUOTED = /"([^"]+)"/;
 

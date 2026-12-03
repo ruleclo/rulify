@@ -46,7 +46,7 @@ export const viewport: Viewport = {
  * the top bar's colour, and holds on to the install prompt if it fires before
  * the app has loaded (lib/pwa.ts picks it up).
  */
-const HEAD_SCRIPT = `try{var d=localStorage.getItem("theme")==="dark";if(d)document.documentElement.classList.add("dark");var m=document.createElement("meta");m.name="theme-color";m.id="app-theme-color";m.content=d?"#171717":"#ffffff";document.head.prepend(m)}catch(e){}window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__karmifyInstallPrompt=e});`;
+const HEAD_SCRIPT = `try{var d=localStorage.getItem("theme")==="dark";if(d)document.documentElement.classList.add("dark");var m=document.createElement("meta");m.name="theme-color";m.id="app-theme-color";m.content=d?"#171717":"#ffffff";document.head.prepend(m)}catch(e){}window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__rulifyInstallPrompt=e});`;
 
 export default function RootLayout({
   children,

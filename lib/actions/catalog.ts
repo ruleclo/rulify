@@ -144,7 +144,7 @@ export async function saveProduct(form: {
         companyName: "General Supplier",
         contactPerson: "System",
         phone: "N/A",
-        email: "noreply@karmify.com",
+        email: "N/A",
         address: "N/A",
       },
       select: { id: true },

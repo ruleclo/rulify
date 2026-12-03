@@ -7,11 +7,11 @@ async function main() {
 
   // 1. Create a Default Admin User with their own demo Store (tenant)
   const defaultAdmin = await prisma.user.upsert({
-    where: { email: "admin@karmify.com" },
+    where: { email: "admin@example.com" },
     update: {},
     create: {
       id: "user_admin_placeholder",
-      email: "admin@karmify.com",
+      email: "admin@example.com",
       name: "Admin User",
       role: Role.ADMIN,
     },

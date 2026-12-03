@@ -22,7 +22,7 @@ export function listenForInstallPrompt() {
   if (listening || typeof window === "undefined") return;
   listening = true;
   // Caught by the script in app/layout.tsx if it fired before the app loaded.
-  const early = (window as Window & { __karmifyInstallPrompt?: InstallPromptEvent }).__karmifyInstallPrompt;
+  const early = (window as Window & { __rulifyInstallPrompt?: InstallPromptEvent }).__rulifyInstallPrompt;
   if (early) {
     deferred = early;
     notify();

@@ -504,7 +504,7 @@ div.data-row:hover {
 }
 
 /*
- * Custom cursor, the same arrow as the Rule website (karmalu/app/globals.css):
+ * Custom cursor, the same arrow as the Rule website (rule website/app/globals.css):
  * dark with a white outline, olive over anything clickable. Text fields keep
  * the text cursor. Unlayered so it wins over Tailwind's cursor utilities.
  */

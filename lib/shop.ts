@@ -13,7 +13,7 @@ export const SHOP_LABELS: Record<Shop, string> = { all: "All shops", originals: 
 /** The product "brand" text that puts a product in a shop. */
 export const SHOP_BRAND: Record<ShopName, string> = { originals: "Rule Originals" };
 
-const STORAGE_KEY = "karmify_shop";
+const STORAGE_KEY = "rulify_shop";
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {

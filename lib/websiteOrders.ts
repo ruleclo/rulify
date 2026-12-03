@@ -2,7 +2,7 @@ import "server-only";
 
 import { MovementType, type Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { documentStem, lockDocumentNumbering, nextDocumentNumber } from "@/lib/actions/helpers";
+import { documentStem, lockDocumentNumbering, nextDocumentNumber, WEBSITE_ORDER_NUMBER } from "@/lib/actions/helpers";
 import { customerIdentityKey, findOrCreateCustomerId } from "@/lib/customerIdentity";
 import { findVariant, syncStockTotal } from "@/lib/variants";
 import { optionsText } from "@/lib/orders";
@@ -192,7 +192,16 @@ async function getOrCreatePlaceholderProduct(tx: Prisma.TransactionClient, store
 export const WEBSITE_ORDER_DELETED = "Website Order Deleted";
 
 export const deletedOrderDetails = (orderId: string, invoiceNumber: string) =>
-  `${orderId} (${invoiceNumber}) was deleted in Rulify, so it won't be imported again.`;
+  `${websiteOrderLabel(orderId, invoiceNumber)} was deleted in Rulify, so it won't be imported again.`;
+
+/**
+ * How messages name a website order: its number, plus Rulify's when Rulify had
+ * to give it a different one, because the website's number was taken or not in
+ * the RULE- form (e.g. "RULE-20261203-0001 (saved as RULE-20261203-002)").
+ * Starts with the website's number, which deletedWebsiteOrderIds() reads back.
+ */
+export const websiteOrderLabel = (orderId: string, invoiceNumber: string) =>
+  orderId === invoiceNumber ? orderId : `${orderId} (saved as ${invoiceNumber})`;
 
 /** Website order numbers deleted in Rulify. */
 export async function deletedWebsiteOrderIds(storeId: string) {
@@ -219,12 +228,19 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
     });
     if (deleted) return null;
 
-    const stem = documentStem("INV");
-    const todays = await tx.sale.findMany({
-      where: { storeId, invoiceNumber: { startsWith: stem } },
-      select: { invoiceNumber: true },
-    });
-    const invoiceNumber = nextDocumentNumber(stem, todays.map(s => s.invoiceNumber));
+    // The website's own number, so the customer and Rulify see the same one.
+    // An older-style number, or one already in use, gets Rulify's next number.
+    let invoiceNumber = row.order_id;
+    const usable = WEBSITE_ORDER_NUMBER.test(invoiceNumber)
+      && !(await tx.sale.findFirst({ where: { storeId, invoiceNumber }, select: { id: true } }));
+    if (!usable) {
+      const stem = documentStem("RULE");
+      const todays = await tx.sale.findMany({
+        where: { storeId, invoiceNumber: { startsWith: stem } },
+        select: { invoiceNumber: true },
+      });
+      invoiceNumber = nextDocumentNumber(stem, todays.map(s => s.invoiceNumber));
+    }
 
     // Match each line to a real product: first a SKU equal to the website's URL
     // name (e.g. "dual-tone-hoodie"), then the product name, ignoring case,

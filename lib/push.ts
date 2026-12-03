@@ -14,7 +14,7 @@ import { notificationLink } from "@/lib/notifications";
 // nothing is sent and the Settings card says so.
 
 /** Who the push services can contact about this sender (an https address or mailto:). */
-const SUBJECT = process.env.VAPID_SUBJECT?.trim() || "https://app.karmaluoriginals.com";
+const SUBJECT = process.env.VAPID_SUBJECT?.trim() || "https://www.ruleclo.com";
 const SEND_TIMEOUT_MS = 8_000;
 
 let configured: boolean | null = null;
@@ -107,7 +107,7 @@ export async function pushTest(storeId: string, endpoint: string) {
       title: "Rulify notifications are on",
       body: "New website orders will show up here, even when Rulify is closed.",
       url: "/settings",
-      tag: "karmify-test",
+      tag: "rulify-test",
     })),
     missing: false,
   };

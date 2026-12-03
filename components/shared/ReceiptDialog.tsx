@@ -37,7 +37,7 @@ const PAGE_RULES: Record<Paper, string> = {
   thermal: "@media print { @page { size: 80mm auto; margin: 0; } }",
   a4: "@media print { @page { size: A4; margin: 0; } }",
 };
-const PAPER_STORAGE_KEY = "karmify_receipt_paper";
+const PAPER_STORAGE_KEY = "rulify_receipt_paper";
 
 function readSavedPaper(): Paper {
   try {

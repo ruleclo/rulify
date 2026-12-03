@@ -44,22 +44,34 @@ export async function notify(
 }
 
 /**
- * Today's prefix for a document series, e.g. `INV-20260101-`. Dated in Nepal
- * time, so orders placed before 05:45 local don't carry yesterday's date.
+ * Today's prefix for a document series, e.g. `RULE-20260101-` for orders and
+ * `PO-20260101-` for purchase orders. Dated in Nepal time, so orders placed
+ * before 05:45 local don't carry yesterday's date.
  */
-export function documentStem(series: "INV" | "PO") {
+export function documentStem(series: "RULE" | "PO") {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kathmandu" }).format(new Date());
   return `${series}-${today.replace(/-/g, "")}-`;
 }
 
 /**
+ * A number the website gave an order: RULE-YYYYMMDD-NNNN, four digits. Website
+ * orders keep it in Rulify, so the customer, Rulify, receipts and courier labels
+ * all show the same number. Orders made in Rulify count with three digits
+ * (RULE-YYYYMMDD-NNN), so the two series never meet.
+ */
+export const WEBSITE_ORDER_NUMBER = /^RULE-\d{8}-\d{4}$/;
+
+/**
  * Next number in a daily series. Uses the highest existing number rather than a
  * row count, because a count reissues a number that is still taken as soon as
- * any earlier document has been deleted.
+ * any earlier document has been deleted. The website's four-digit numbers
+ * (0001…) are skipped: they're counted by the website, not here.
  */
 export function nextDocumentNumber(stem: string, existing: string[]) {
   const highest = existing.reduce((max, value) => {
-    const seq = Number(value.slice(stem.length));
+    const tail = value.slice(stem.length);
+    if (/^0\d{3,}$/.test(tail)) return max;
+    const seq = Number(tail);
     return Number.isFinite(seq) && seq > max ? seq : max;
   }, 0);
   return `${stem}${String(highest + 1).padStart(3, "0")}`;

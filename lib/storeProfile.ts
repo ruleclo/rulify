@@ -17,7 +17,7 @@ export type StoreProfile = typeof DEFAULT_STORE_PROFILE;
 
 // The database has no columns for these yet, so the profile is kept in this
 // browser. It's what prints on receipts from this device.
-const STORAGE_KEY = "karmify_store_profile";
+const STORAGE_KEY = "rulify_store_profile";
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
@@ -45,7 +45,7 @@ export function useStoreProfile(): StoreProfile {
       const saved = { ...DEFAULT_STORE_PROFILE, ...JSON.parse(raw) } as StoreProfile;
       // Labels and receipts carry the shop's name, not the app's: an old saved "Rulify"
       // (or a blank name) falls back to the default.
-      if (!saved.name?.trim() || saved.name.trim().toLowerCase() === "karmify") saved.name = DEFAULT_STORE_PROFILE.name;
+      if (!saved.name?.trim()) saved.name = DEFAULT_STORE_PROFILE.name;
       return saved;
     } catch {
       return DEFAULT_STORE_PROFILE;

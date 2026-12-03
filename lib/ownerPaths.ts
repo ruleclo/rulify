@@ -11,10 +11,10 @@ export const OWNER_PATHS = ["/dashboard", "/analytics"] as const;
 export const LOCKED_HOME = "/customers";
 
 /** The proof of an unlock: an httpOnly, signed cookie the page can't read or forge. */
-export const OWNER_COOKIE = "karmify_owner";
+export const OWNER_COOKIE = "rulify_owner";
 
 /** Readable by the page (not proof of anything): when this device's unlock ends, in ms. */
-export const OWNER_HINT_COOKIE = "karmify_owner_until";
+export const OWNER_HINT_COOKIE = "rulify_owner_until";
 
 /** How long an unlock lasts on a device, unless it's locked again in Settings first. */
 export const UNLOCK_DAYS = 30;

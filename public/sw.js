@@ -8,7 +8,7 @@
 // Bump VERSION to drop everything stored by an older worker. Do so whenever
 // offline.html or the icons change, or phones keep showing the old copies.
 
-const VERSION = "karmify-v3";
+const VERSION = "rulify-v3";
 const CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];

@@ -20,7 +20,7 @@ function subscribe(listener: () => void) {
 }
 function readSize(key: string) {
   try {
-    const n = Number(localStorage.getItem(`karmify_page_size_${key}`));
+    const n = Number(localStorage.getItem(`rulify_page_size_${key}`));
     return PAGE_SIZES.includes(n) ? n : DEFAULT_SIZE;
   } catch {
     return DEFAULT_SIZE;
@@ -28,7 +28,7 @@ function readSize(key: string) {
 }
 function writeSize(key: string, size: number) {
   try {
-    localStorage.setItem(`karmify_page_size_${key}`, String(size));
+    localStorage.setItem(`rulify_page_size_${key}`, String(size));
   } catch {
     // Storage blocked: the size still applies until the page is left.
   }

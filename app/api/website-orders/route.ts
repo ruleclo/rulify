@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDefaultWarehouseIdFor, logActivity, notify } from "@/lib/actions/helpers";
 import { WEBSITE_ORDER_NOTIFICATION } from "@/lib/orders";
-import { describeItems, importWebsiteOrder, isWebsiteOrder } from "@/lib/websiteOrders";
+import { describeItems, importWebsiteOrder, isWebsiteOrder, websiteOrderLabel } from "@/lib/websiteOrders";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
@@ -35,12 +35,12 @@ export async function POST(request: Request) {
     await logActivity(
       { storeId },
       "Website Order Received",
-      `${order.order_id} saved as ${saved.invoiceNumber}: ${items}.${note}`
+      `${websiteOrderLabel(order.order_id, saved.invoiceNumber)}: ${items}.${note}`
     );
     await notify(
       storeId,
       WEBSITE_ORDER_NOTIFICATION,
-      `${order.customer_name} placed ${order.order_id} on the website (${saved.invoiceNumber}): ${items}.${note}`,
+      `${order.customer_name} placed ${websiteOrderLabel(order.order_id, saved.invoiceNumber)} on the website: ${items}.${note}`,
       "info"
     );
     if (saved.missingSizes.length > 0) {

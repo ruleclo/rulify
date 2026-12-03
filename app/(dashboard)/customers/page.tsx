@@ -581,7 +581,7 @@ export default function CustomersPage() {
     const rows = selectedVisible.length > 0 ? selectedVisible : filtered;
     const which = selectedVisible.length > 0 ? "selected" : "filtered";
     downloadCsv(
-      `karmify-orders-${which}-${new Date().toISOString().slice(0, 10)}.csv`,
+      `rulify-orders-${which}-${new Date().toISOString().slice(0, 10)}.csv`,
       ["Date", "Order ID", "Source", "Customer ID", "Customer", "Phone", "Address", "Items", "Total", "COD Amount", "Delivery Amount", "Delivery Status", "Payment Status", "Upaya Tracking Code", "Upaya Status"],
       rows.map(s => [
         new Date(s.createdAt).toLocaleString(),

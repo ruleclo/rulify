@@ -4,29 +4,29 @@ import { db } from "@/lib/db";
 import { requireTenant } from "@/lib/tenant";
 import { getDefaultWarehouseIdFor, logActivity } from "@/lib/actions/helpers";
 import { guarded, UserError } from "@/lib/actions/result";
-import { deletedWebsiteOrderIds, describeItems, importWebsiteOrder, type WebsiteOrderRow } from "@/lib/websiteOrders";
+import { deletedWebsiteOrderIds, describeItems, importWebsiteOrder, websiteOrderLabel, type WebsiteOrderRow } from "@/lib/websiteOrders";
 import { revalidatePath } from "next/cache";
 
-// The karmalu website lives in its OWN Supabase project (not this app's DB),
+// The Rule website lives in its OWN Supabase project (not this app's DB),
 // and its `public.orders` table has RLS locked down to the service role — so
 // we read it over the Supabase REST API with a service-role key, not Prisma.
 // New orders arrive by themselves at /api/website-orders; this catches up on
 // any that were placed while Rulify couldn't be reached.
-const KARMALU_SUPABASE_URL = process.env.KARMALU_SUPABASE_URL;
-const KARMALU_SUPABASE_SERVICE_ROLE_KEY = process.env.KARMALU_SUPABASE_SERVICE_ROLE_KEY;
+const RULE_SUPABASE_URL = process.env.RULE_SUPABASE_URL;
+const RULE_SUPABASE_SERVICE_ROLE_KEY = process.env.RULE_SUPABASE_SERVICE_ROLE_KEY;
 
-async function fetchKarmaluOrders(): Promise<WebsiteOrderRow[]> {
-  if (!KARMALU_SUPABASE_URL || !KARMALU_SUPABASE_SERVICE_ROLE_KEY) {
+async function fetchWebsiteOrders(): Promise<WebsiteOrderRow[]> {
+  if (!RULE_SUPABASE_URL || !RULE_SUPABASE_SERVICE_ROLE_KEY) {
     throw new UserError("Website sync isn't configured on this server yet.");
   }
   let res: Response;
   try {
     res = await fetch(
-      `${KARMALU_SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.asc`,
+      `${RULE_SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.asc`,
       {
         headers: {
-          apikey: KARMALU_SUPABASE_SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${KARMALU_SUPABASE_SERVICE_ROLE_KEY}`,
+          apikey: RULE_SUPABASE_SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${RULE_SUPABASE_SERVICE_ROLE_KEY}`,
         },
         cache: "no-store",
       }
@@ -44,7 +44,7 @@ async function fetchKarmaluOrders(): Promise<WebsiteOrderRow[]> {
 
 async function getUnimportedOrders(storeId: string) {
   const [allOrders, importedSales, deletedIds] = await Promise.all([
-    fetchKarmaluOrders(),
+    fetchWebsiteOrders(),
     db.sale.findMany({
       where: { storeId, externalOrderId: { not: null } },
       select: { externalOrderId: true },
@@ -84,7 +84,7 @@ async function runWebsiteOrderSync() {
         unmatchedItems += result.unmatchedItems;
         // Sale items have no size/colour/note fields, so record them for packing.
         const note = row.notes?.trim() ? ` Customer note: "${row.notes.trim().slice(0, 300)}"` : "";
-        await logActivity(tenant, "Website Order Received", `${row.order_id} saved as ${result.invoiceNumber}: ${describeItems(row.items)}.${note}`);
+        await logActivity(tenant, "Website Order Received", `${websiteOrderLabel(row.order_id, result.invoiceNumber)}: ${describeItems(row.items)}.${note}`);
       }
     } catch (err) {
       console.error("[website-sync] failed to import order", row.order_id, err);

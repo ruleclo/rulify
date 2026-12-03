@@ -273,7 +273,7 @@ model Sale {
   id                  String         @id @default(uuid())
   storeId             String
   store               Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  invoiceNumber       String // e.g. INV-XXXX
+  invoiceNumber       String // e.g. RULE-20260101-001; website orders keep the website's RULE-20260101-0001
   customerName        String?
   customerEmail       String?
   customerPhone       String?
@@ -293,7 +293,7 @@ model Sale {
   paymentMethod       PaymentMethod  @default(COD)
   deliveryStatus      DeliveryStatus @default(IN_PROCESS)
   source              String         @default("pos") // "pos" | "website"
-  externalOrderId     String? // website orders.order_id (e.g. "KRM-20260714-0001"), used to dedupe repeat syncs
+  externalOrderId     String? // website orders.order_id (e.g. "RULE-20260714-0001"), used to dedupe repeat syncs
   courierTrackingCode String? // Upaya tracking code, set once the courier has the order
   courierStatus       String? // Upaya status slug, e.g. "dispatched-with-rider"
   courierCheckedAt    DateTime? // Last time the status was read from Upaya

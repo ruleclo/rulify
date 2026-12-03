@@ -14,7 +14,7 @@ function isAuthorized(request: Request) {
 }
 
 type WebsiteProduct = {
-  karmify_product_id?: string | null;
+  rulify_product_id?: string | null;
   slug: string;
   name: string;
   price: number;
@@ -105,8 +105,8 @@ export async function POST(request: Request) {
 
   try {
     const existing =
-      (body.karmify_product_id
-        ? await db.product.findFirst({ where: { id: body.karmify_product_id, storeId }, select: { id: true, sku: true } })
+      (body.rulify_product_id
+        ? await db.product.findFirst({ where: { id: body.rulify_product_id, storeId }, select: { id: true, sku: true } })
         : null) ?? (await db.product.findFirst({ where: { storeId, sku: body.slug }, select: { id: true, sku: true } }));
 
     if (existing) {
@@ -137,7 +137,7 @@ export async function POST(request: Request) {
     const supplier = await db.supplier.upsert({
       where: { storeId_companyName: { storeId, companyName: "General Supplier" } },
       update: {},
-      create: { storeId, companyName: "General Supplier", contactPerson: "System", phone: "N/A", email: "noreply@karmify.com", address: "N/A" },
+      create: { storeId, companyName: "General Supplier", contactPerson: "System", phone: "N/A", email: "N/A", address: "N/A" },
       select: { id: true },
     });
     const warehouseId = await getDefaultWarehouseIdFor(storeId);

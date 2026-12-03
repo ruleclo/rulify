@@ -857,7 +857,7 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
         };
       }
 
-      const stem = documentStem("INV");
+      const stem = documentStem("RULE");
       const todays = await tx.sale.findMany({
         where: { storeId, invoiceNumber: { startsWith: stem } },
         select: { invoiceNumber: true },

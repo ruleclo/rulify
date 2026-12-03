@@ -26,7 +26,7 @@ async function signingKey(): Promise<CryptoKey | null> {
   const secret = process.env.CLERK_SECRET_KEY;
   const password = ownerPassword();
   if (!secret || !password) return null;
-  const material = await sha256(`karmify-owner-v1\n${secret}\n${password}`);
+  const material = await sha256(`rulify-owner-v1\n${secret}\n${password}`);
   return crypto.subtle.importKey("raw", material, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 

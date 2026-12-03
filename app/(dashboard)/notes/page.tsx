@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 // What's typed in the quick box is kept on this phone until it's saved, so a
 // failed save (no connection) or a reload never loses a jotted-down order.
-const DRAFT_KEY = "karmify_note_draft";
+const DRAFT_KEY = "rulify_note_draft";
 const subscribeNothing = () => () => {};
 function readDraft() {
   try {

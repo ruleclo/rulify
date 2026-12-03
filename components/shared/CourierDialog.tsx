@@ -17,7 +17,7 @@ import {
 } from "@/lib/courier";
 import type { Sale } from "@/lib/types";
 
-const CATEGORY_STORAGE_KEY = "karmify_upaya_category";
+const CATEGORY_STORAGE_KEY = "rulify_upaya_category";
 
 const fieldClass = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20";
 const labelClass = "text-xs font-semibold text-muted-foreground";

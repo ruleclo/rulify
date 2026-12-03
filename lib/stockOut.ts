@@ -52,7 +52,7 @@ export async function returnOrderLines(tx: Tx, args: {
   userId: string;
   sale: OrderForReturn;
   lines: { itemId: string; quantity: number }[];
-  /** The stock history note, e.g. "Returned from order INV-…". */
+  /** The stock history note, e.g. "Returned from order RULE-…". */
   notes: string;
   /** Units of each line held by open exchanges (see openExchangeUnits), which can't come back this way. */
   held?: Map<string, number>;

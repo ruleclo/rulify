@@ -79,7 +79,7 @@ type SaleMode = "walkin" | "delivery" | "pr";
 type WalkInVia = "studio" | "yango";
 
 // The sale in progress survives a reload or a closed tab on this device.
-const DRAFT_KEY = "karmify-pos-draft";
+const DRAFT_KEY = "rulify-pos-draft";
 type Draft = {
   cart: CartItem[];
   customer: typeof BLANK_CUSTOMER;

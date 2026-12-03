@@ -13,7 +13,7 @@ export function readOwnerUntil(): number | null {
   return Number.isFinite(until) && until > Date.now() ? until : null;
 }
 
-const EVENT = "karmify-owner-lock";
+const EVENT = "rulify-owner-lock";
 
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
