@@ -1,0 +1,541 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* #F4F4F6: a soft, slightly cool page background */
+  --background: 240 9% 96%;
+  /* Near-black text */
+  --foreground: 240 10% 7%;
+
+  /* White → card */
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 7%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 7%;
+
+  /* #A5121C (blood red) → primary */
+  --primary: 356 80% 36%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 240 6% 91%;
+  --secondary-foreground: 0 0% 10%;
+
+  --muted: 240 6% 95%;
+  /* Secondary text: dark enough to read comfortably (about 7:1 on white) */
+  --muted-foreground: 240 5% 36%;
+
+  /* accent same as primary */
+  --accent: 356 80% 36%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+
+  /* Light hairline borders */
+  --border: 240 6% 89%;
+  --input: 240 6% 88%;
+  /* #A5121C → ring */
+  --ring: 356 80% 36%;
+
+  --radius: 0.875rem;
+
+  /* Sidebar: dark near-black */
+  --sidebar-background: 0 0% 6%;
+  --sidebar-foreground: 0 0% 82%;
+  --sidebar-primary: 356 80% 36%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 0 0% 13%;
+  --sidebar-accent-foreground: 0 0% 93%;
+  --sidebar-border: 0 0% 16%;
+  --sidebar-ring: 356 80% 36%;
+}
+
+.dark {
+  /* Native controls (checkboxes, date pickers, scrollbars, select menus) draw dark too. */
+  color-scheme: dark;
+
+  --background: 0 0% 6%;
+  --foreground: 0 0% 93%;
+
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 93%;
+
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 93%;
+
+  /* #CE222D: a little brighter so it reads on the dark background */
+  --primary: 356 72% 47%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 0 0% 16%;
+  --secondary-foreground: 0 0% 93%;
+
+  --muted: 0 0% 14%;
+  --muted-foreground: 0 0% 62%;
+
+  --accent: 356 72% 47%;
+  --accent-foreground: 0 0% 100%;
+
+  --destructive: 0 60% 50%;
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 0 0% 18%;
+  --input: 0 0% 14%;
+  --ring: 356 72% 47%;
+
+  --sidebar-background: 0 0% 4%;
+  --sidebar-foreground: 0 0% 78%;
+  --sidebar-primary: 356 72% 47%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 0 0% 10%;
+  --sidebar-accent-foreground: 0 0% 90%;
+  --sidebar-border: 0 0% 13%;
+  --sidebar-ring: 356 72% 47%;
+}
+
+/* The dark-mode red is right for buttons and bars, but too dark for small text
+   on the dark cards (about 3:1). Red text gets a lighter shade (#F65A65, about 5.4:1). */
+.dark .text-primary {
+  color: hsl(356 90% 66%);
+}
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-sidebar-background: hsl(var(--sidebar-background));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+/* Animations */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(-10%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+  50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+}
+@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes popover-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes popover-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-2px) scale(0.98); }
+}
+
+/* backwards, not both: a transform held after the animation ends would pin any
+   position: fixed descendant to the page instead of the screen. */
+.animate-fade-in { animation: fade-in 0.25s ease-out backwards; }
+.animate-slide-in-left { animation: slide-in-left 0.25s ease-out backwards; }
+.animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+.animate-spin { animation: spin 1s linear infinite; }
+.animate-bounce { animation: bounce 1s infinite; }
+.duration-3000 { animation-duration: 3s; }
+
+/* Placeholder shimmer while data loads. The highlight is sized to the screen
+   and fixed to it, so every placeholder on the page shares one wave sweeping
+   across instead of each block flickering on its own. Placeholders fade in
+   after a moment, so a quick load never flashes grey boxes. */
+@keyframes skeleton-shimmer {
+  from { background-position: 150vw 0; }
+  to { background-position: -50vw 0; }
+}
+@keyframes skeleton-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.skeleton-shimmer {
+  background-color: hsl(var(--muted));
+  background-image: linear-gradient(100deg, transparent 0%, hsl(var(--foreground) / 0.075) 50%, transparent 100%);
+  background-size: 50vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite, skeleton-in 0.35s ease-out 0.12s both;
+}
+.dark .skeleton-shimmer {
+  background-image: linear-gradient(100deg, transparent 0%, hsl(var(--foreground) / 0.06) 50%, transparent 100%);
+}
+
+/* Floating UI. Exit timings must stay within OVERLAY_EXIT_MS. */
+.overlay-backdrop[data-state="open"] { animation: overlay-in 0.16s ease-out both; }
+.overlay-backdrop[data-state="closed"] { animation: overlay-out 0.14s ease-in both; }
+.overlay-panel[data-state="open"] { animation: modal-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.overlay-panel[data-state="closed"] { animation: modal-out 0.14s ease-in both; }
+.popover-panel[data-state="open"] { animation: popover-in 0.13s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.popover-panel[data-state="closed"] { animation: popover-out 0.1s ease-in both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in, .animate-slide-in-left, .animate-bounce,
+  .overlay-backdrop, .overlay-panel, .popover-panel {
+    animation-duration: 0.01ms !important;
+  }
+  .skeleton-shimmer { animation: skeleton-in 0.35s ease-out 0.12s both; background-image: none; }
+}
+
+/* Toasts: a floating card with a tinted icon. Sonner injects its CSS after this file, hence the extra specificity. */
+[data-sonner-toast] { --toast-tint: var(--muted-foreground); }
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  align-items: center;
+  gap: 12px;
+  padding: 12px 38px 12px 12px;
+  border-radius: 16px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--popover) / 0.94);
+  color: hsl(var(--popover-foreground));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 16px 36px -12px rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+[data-sonner-toast][data-type="success"] { --toast-tint: 152 69% 34%; }
+[data-sonner-toast][data-type="error"] { --toast-tint: 0 72% 48%; }
+[data-sonner-toast][data-type="warning"] { --toast-tint: 32 95% 40%; }
+[data-sonner-toast][data-type="info"] { --toast-tint: 217 85% 50%; }
+[data-sonner-toast][data-type="loading"] { --toast-tint: var(--primary); }
+.dark [data-sonner-toast][data-type="success"] { --toast-tint: 152 60% 52%; }
+.dark [data-sonner-toast][data-type="error"] { --toast-tint: 0 85% 68%; }
+.dark [data-sonner-toast][data-type="warning"] { --toast-tint: 38 92% 58%; }
+.dark [data-sonner-toast][data-type="info"] { --toast-tint: 213 94% 68%; }
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  flex: none;
+  position: relative;
+  border-radius: 10px;
+  justify-content: center;
+  color: hsl(var(--toast-tint));
+  background: hsl(var(--toast-tint) / 0.13);
+}
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] svg { margin: 0; width: 17px; height: 17px; }
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] { font-size: 13px; font-weight: 600; line-height: 1.35; }
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] { font-size: 12px; line-height: 1.4; color: hsl(var(--muted-foreground)); }
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-close-button] {
+  top: 50%;
+  left: auto;
+  right: 8px;
+  transform: none;
+  margin-top: -11px;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+}
+:root [data-sonner-toaster] [data-sonner-toast][data-styled="true"]:hover [data-close-button]:hover {
+  background: hsl(var(--muted));
+  border: 0;
+  color: hsl(var(--foreground));
+}
+
+/*
+ * Base styles live in a cascade layer on purpose. Unlayered CSS beats every
+ * Tailwind utility, so a bare `* { border-color }` silently cancelled all
+ * border-*, transition-* and focus:outline-none classes in the app.
+ */
+@layer base {
+  body {
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans);
+    /* Inter's open digits; numbers line up in tables and totals. */
+    font-feature-settings: "rlig" 1, "calt" 1, "cv11" 1;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  a, button, input, textarea, select {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  }
+
+  *:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/*
+ * iOS zooms the page when a field under 16px gets focus. Sizing fields up on
+ * touch screens prevents that without disabling pinch-zoom for everyone.
+ * Unlayered so it wins over text-xs on form controls.
+ */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px; }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.25);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.45);
+}
+
+/* The customer label prints alone, even with the receipt dialog open behind it. */
+.label-print-root { display: none; }
+@media print {
+  body:has(> .label-print-root) > :not(.label-print-root) { display: none !important; }
+  .label-print-root { display: block; }
+  .label-print-root, .label-print-root * { visibility: visible; }
+}
+
+/* The packing list prints alone, the same way. */
+.packing-print-root { display: none; }
+@media print {
+  body:has(> .packing-print-root) > :not(.packing-print-root) { display: none !important; }
+  .packing-print-root { display: block; }
+  .packing-print-root, .packing-print-root * { visibility: visible; }
+}
+
+/* Receipts (one or many) print alone, the same way. */
+.receipt-print-root { display: none; }
+@media print {
+  body:has(> .receipt-print-root) > :not(.receipt-print-root) { display: none !important; }
+  .receipt-print-root { display: block; }
+  .receipt-print-root, .receipt-print-root * { visibility: visible; }
+}
+
+/* Receipt printing: only the receipt panel reaches the paper. */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: fixed; inset: 0; max-height: none; box-shadow: none; border: 0; }
+  .no-print { display: none !important; }
+}
+
+/* Rows in tables and lists: the row under the pointer gets a clear brand tint and
+   a brand edge on the left, so it's obvious which customer/product you're on. */
+.data-row {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.data-row:hover {
+  background-color: hsl(var(--primary) / 0.09);
+}
+tr.data-row:hover > td:first-child,
+div.data-row:hover {
+  box-shadow: inset 3px 0 0 hsl(var(--primary));
+}
+.dark .data-row:hover {
+  background-color: hsl(var(--primary) / 0.16);
+}
+
+/* Bottom dock: frosted glass. On computers it rests small and grows to full
+   size while the pointer is on it (or a key moves focus into it); phones keep
+   the full size, since there is no hover and fingers need big targets. */
+.dock-bar {
+  background: hsl(var(--card) / 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid hsl(0 0% 100% / 0.55);
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.18), inset 0 1px 0 hsl(0 0% 100% / 0.6);
+  transition: padding 0.4s cubic-bezier(0.22, 1, 0.36, 1), gap 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease, box-shadow 0.3s ease;
+}
+.dark .dock-bar {
+  border-color: hsl(0 0% 100% / 0.1);
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.5), inset 0 1px 0 hsl(0 0% 100% / 0.08);
+}
+.dock-chip {
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.4s ease, background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+.dock-chip svg {
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1), height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A quick squeeze while pressed, springing back on release. */
+.dock-item .dock-chip {
+  transition-property: width, height, border-radius, background-color, border-color, color, box-shadow, transform;
+  transition-duration: 0.4s, 0.4s, 0.4s, 0.3s, 0.3s, 0.3s, 0.3s, 0.35s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1), ease, ease, ease, ease, ease,
+    cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.dock-item:active .dock-chip {
+  transform: scale(0.86);
+  transition-duration: 0.4s, 0.4s, 0.4s, 0.3s, 0.3s, 0.3s, 0.3s, 0.1s;
+}
+/* The sliding highlight: scaled from its left edge, so the FLIP lines up. */
+.dock-indicator {
+  transform-origin: left center;
+}
+/* The newly selected icon hops once. */
+@keyframes dock-pop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-3px) scale(1.18); }
+  70% { transform: translateY(0.5px) scale(0.96); }
+  100% { transform: translateY(0) scale(1); }
+}
+.dock-pop {
+  animation: dock-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Phones: a full-width tab bar along the bottom edge, with a name under each
+   icon and room for the iPhone home indicator, instead of the floating dock. */
+@media (max-width: 639.98px) {
+  .dock-bar {
+    border-width: 1px 0 0;
+    background: hsl(var(--card) / 0.9);
+    box-shadow: 0 -10px 28px -18px rgb(0 0 0 / 0.3);
+  }
+  .dark .dock-bar {
+    box-shadow: 0 -10px 28px -18px rgb(0 0 0 / 0.7);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .dock:not(:hover):not(:has(:focus-visible)) .dock-bar {
+    padding: 0.3125rem 0.5rem;
+    gap: 0.25rem;
+    background: hsl(var(--card) / 0.4);
+    /* Wait a moment before shrinking, so brushing past doesn't make it flicker. */
+    transition-delay: 0.25s;
+  }
+  .dock:not(:hover):not(:has(:focus-visible)) .dock-chip {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    transition-delay: 0.25s;
+  }
+  .dock:not(:hover):not(:has(:focus-visible)) .dock-chip svg {
+    width: 14px;
+    height: 14px;
+    transition-delay: 0.25s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-bar, .dock-chip, .dock-item .dock-chip, .dock-chip svg { transition: none; }
+  .dock-pop { animation: none; }
+  .dock-item:active .dock-chip { transform: none; }
+}
+
+/*
+ * Custom cursor, the same arrow as the Karmalu website (karmalu/app/globals.css):
+ * dark with a white outline, olive over anything clickable. Text fields keep
+ * the text cursor. Unlayered so it wins over Tailwind's cursor utilities.
+ */
+html {
+  --cursor-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M4 3.5 21.2 12.4 12.5 14.5 8.6 22.6Z' fill='%23141414' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, auto;
+  --cursor-hand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M4 3.5 21.2 12.4 12.5 14.5 8.6 22.6Z' fill='%2359634a' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 4 4, pointer;
+}
+html,
+html body {
+  cursor: var(--cursor-arrow);
+}
+html :is(a[href], button:not(:disabled), [role="button"], label, summary, select, .cursor-pointer, [data-cursor="hover"]),
+html :is(a[href], button:not(:disabled), [role="button"], label, summary, .cursor-pointer, [data-cursor="hover"]) * {
+  cursor: var(--cursor-hand);
+}
+html :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+html :is(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+/* Notification bell: a short ring when something new arrives. */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(9deg); }
+  60% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); }
+}
+.bell-ring {
+  transform-origin: 50% 2px;
+  animation: bell-ring 0.9s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-ring { animation: none; }
+}

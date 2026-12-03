@@ -1,0 +1,459 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum MovementType {
+  STOCK_IN
+  STOCK_OUT
+  DAMAGED
+  RETURNED
+  ADJUSTMENT
+  TRANSFER
+}
+
+enum OrderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
+
+enum PaymentMethod {
+  COD // Delivery only: the Upaya rider collects at the door
+  QR
+  CASH // Walk-in (studio or Yango) paid in cash at the till
+}
+
+enum DeliveryStatus {
+  IN_PROCESS
+  DELIVERED
+  RETURN_PROCESS
+  RETURNED
+  CANCELLED
+}
+
+// A tenant. Every business/store using the app gets its own Store, and all
+// data rows below carry a storeId so tenants never see each other's data.
+model Store {
+  id             String           @id @default(uuid())
+  name           String
+  ownerId        String           @unique // Clerk user ID of the store owner
+  users          User[]
+  categories     Category[]
+  suppliers      Supplier[]
+  warehouses     Warehouse[]
+  products       Product[]
+  stocks         Stock[]
+  variants       ProductVariant[]
+  movements      StockMovement[]
+  purchaseOrders PurchaseOrder[]
+  sales          Sale[]
+  deletedSales   DeletedSale[]
+  futureOrders   FutureOrder[]
+  notes          Note[]
+  customers      Customer[]
+  customerSeq    Int              @default(0) // Last customer number issued; only ever goes up
+  activities     ActivityLog[]
+  notifications  Notification[]
+  pushDevices    PushDevice[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model User {
+  id         String        @id // Stores Clerk user ID directly (e.g., "user_2...")
+  email      String        @unique
+  name       String
+  role       Role          @default(STAFF)
+  storeId    String?
+  store      Store?        @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  activities ActivityLog[]
+
+  @@index([storeId])
+}
+
+model Category {
+  id             String     @id @default(uuid())
+  storeId        String
+  store          Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  parentId       String?
+  parentCategory Category?  @relation("NestedCategories", fields: [parentId], references: [id], onDelete: SetNull)
+  subCategories  Category[] @relation("NestedCategories")
+  products       Product[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([storeId, name])
+  @@index([storeId])
+}
+
+model Supplier {
+  id             String          @id @default(uuid())
+  storeId        String
+  store          Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  companyName    String
+  contactPerson  String
+  phone          String
+  email          String
+  address        String
+  notes          String?
+  purchaseOrders PurchaseOrder[]
+  products       Product[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([storeId, companyName])
+  @@index([storeId])
+}
+
+model Warehouse {
+  id             String          @id @default(uuid())
+  storeId        String
+  store          Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name           String
+  location       String
+  description    String?
+  stocks         Stock[]
+  movementsFrom  StockMovement[] @relation("SourceWarehouse")
+  movementsTo    StockMovement[] @relation("DestWarehouse")
+  purchaseOrders PurchaseOrder[]
+  sales          Sale[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([storeId, name])
+  @@index([storeId])
+}
+
+model Product {
+  id                 String           @id @default(uuid())
+  storeId            String
+  store              Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name               String
+  sku                String
+  barcode            String?
+  description        String?
+  brand              String?
+  categoryId         String
+  category           Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplierId         String
+  supplier           Supplier         @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  costPrice          Float
+  sellingPrice       Float
+  minStockLevel      Int              @default(5)
+  lowStockIgnoredQty Int? // Low-stock alert ignored while stock stays at or below this (products without sizes)
+  imageUrl           String?
+  expiryDate         DateTime?
+  status             String           @default("active") // "active" | "inactive"
+  stocks             Stock[]
+  variants           ProductVariant[]
+  movements          StockMovement[]
+  purchaseItems      PurchaseItem[]
+  saleItems          SaleItem[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@unique([storeId, sku])
+  @@unique([storeId, barcode])
+  @@index([storeId])
+  @@index([categoryId])
+}
+
+model Stock {
+  id          String    @id @default(uuid())
+  storeId     String
+  store       Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouseId String
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  quantity    Int       @default(0)
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([productId, warehouseId])
+  @@index([storeId])
+  @@index([warehouseId])
+}
+
+model StockMovement {
+  id              String       @id @default(uuid())
+  storeId         String
+  store           Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity        Int
+  type            MovementType
+  sourceWhId      String?
+  sourceWarehouse Warehouse?   @relation("SourceWarehouse", fields: [sourceWhId], references: [id], onDelete: SetNull)
+  destWhId        String?
+  destWarehouse   Warehouse?   @relation("DestWarehouse", fields: [destWhId], references: [id], onDelete: SetNull)
+  referenceId     String? // e.g. PurchaseOrderId or SaleId / Invoice number
+  notes           String?
+  userId          String?
+  createdAt       DateTime     @default(now())
+
+  @@index([storeId, createdAt])
+  @@index([productId])
+}
+
+model PurchaseOrder {
+  id            String         @id @default(uuid())
+  storeId       String
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orderNumber   String // e.g. PO-XXXX
+  supplierId    String
+  supplier      Supplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  warehouseId   String
+  warehouse     Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  status        OrderStatus    @default(PENDING)
+  paymentStatus PaymentStatus  @default(UNPAID)
+  items         PurchaseItem[]
+  totalAmount   Float
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([storeId, orderNumber])
+  @@index([storeId, createdAt])
+  @@index([supplierId])
+}
+
+model PurchaseItem {
+  id              String        @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity        Int
+  unitCost        Float
+  createdAt       DateTime      @default(now())
+
+  @@index([purchaseOrderId])
+  @@index([productId])
+}
+
+// A person the store sells to, so they keep one ID across all their orders.
+// Name, phone and address stay on each Sale as what was true for that delivery.
+model Customer {
+  id          String   @id @default(uuid())
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  code        String // e.g. CUS-000042, printed as the barcode on labels
+  identityKey String // Normalised phone, else email, else name. See lib/customerIdentity.ts
+  sales       Sale[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([storeId, code])
+  @@unique([storeId, identityKey])
+}
+
+model Sale {
+  id                  String         @id @default(uuid())
+  storeId             String
+  store               Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  invoiceNumber       String // e.g. INV-XXXX
+  customerName        String?
+  customerEmail       String?
+  customerPhone       String?
+  customerAltPhone    String? // A second number to try (a family member's, say), added with + in the POS. Sent to Upaya as the alternate number
+  customerAddress     String?
+  customerId          String?
+  customer            Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  warehouseId         String
+  warehouse           Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  items               SaleItem[]
+  taxAmount           Float          @default(0.0)
+  discount            Float          @default(0.0)
+  deliveryAmount      Float          @default(0.0)
+  codAmount           Float          @default(0.0)
+  totalAmount         Float
+  paymentStatus       PaymentStatus  @default(PAID)
+  paymentMethod       PaymentMethod  @default(COD)
+  deliveryStatus      DeliveryStatus @default(IN_PROCESS)
+  source              String         @default("pos") // "pos" | "website"
+  externalOrderId     String? // website orders.order_id (e.g. "KRM-20260714-0001"), used to dedupe repeat syncs
+  courierTrackingCode String? // Upaya tracking code, set once the courier has the order
+  courierStatus       String? // Upaya status slug, e.g. "dispatched-with-rider"
+  courierCheckedAt    DateTime? // Last time the status was read from Upaya
+  courierSubmittingAt DateTime? // Claim held while booking, so one order can't be booked twice
+  courierAreaId       Int? // Upaya area the customer chose at website checkout
+  courierLocationId   Int?
+  courierAreaTitle    String?
+  courierBookedAt     DateTime? // when it was booked with Upaya (for "Sent with Upaya" in Analytics)
+  courierServiceId    Int? // Upaya service: 3 = door to door, 9 = door to branch (null = door to door)
+  courierComment      String? // Newest comment on the parcel at Upaya, shown in the Upaya list
+  courierCommentBy    String? // Who wrote it: "You", "Rider", "Upaya staff" or a name
+  courierCommentTimes String? // JSON [{t, us, at}]: when each comment was made. Upaya's tracking has no times, so they're kept from its webhooks and our own sends
+  notes               String? // The customer's note from the website checkout
+  brand               String? // "originals" | "decor": which shop the sale belongs to (null = not set)
+  kind                String         @default("sale") // "sale" | "pr" (given away free for promotion: stock goes out, no money comes in)
+  deliveryVia         String? // "yango": a walk-in paid at the till and sent with Yango (null = studio, Upaya or other)
+  referral            String? // Website orders: where the customer came from, "source · medium · campaign · /landing" (e.g. "instagram · paid · hoodie-reel · /product/x")
+  exchange            Json? // An exchange order: which order and items it replaces, and when the old items came back (lib/exchange.ts)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@unique([storeId, invoiceNumber])
+  @@unique([storeId, externalOrderId])
+  @@index([storeId, courierTrackingCode])
+  @@index([storeId, createdAt])
+  @@index([customerId])
+}
+
+/// A deleted order, kept for 30 days so a mistake can be undone (Customers & Orders → Recently deleted).
+model DeletedSale {
+  id            String   @id @default(uuid())
+  storeId       String
+  store         Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  saleId        String // the order's own id, given back to it on restore
+  invoiceNumber String
+  customerName  String?
+  totalAmount   Float
+  itemCount     Int
+  restocked     Boolean  @default(false) // its items were put back in stock when it was deleted
+  data          Json // the order, its lines and what was put back in stock, as they were
+  deletedBy     String?
+  deletedAt     DateTime @default(now())
+
+  @@index([storeId, deletedAt])
+}
+
+/// An order saved for later, not counted as a sale until it becomes a Sale.
+/// Restock orders wait for missing stock; scheduled orders reserve stock and move
+/// automatically at 00:00 Nepal time on their send date. Either can be moved early.
+model FutureOrder {
+  id            String   @id @default(uuid())
+  storeId       String
+  store         Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customerName  String?
+  customerPhone String?
+  totalAmount   Float // what the customer will pay, delivery included
+  data          Json // the order as the POS would create it, plus each line's name and size/colour
+  createdBy     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([storeId, createdAt])
+}
+
+// The Notes page: quick jottings while taking orders in a rush, or longer
+// plans. Shared by everyone in the store. The first line reads as the title.
+model Note {
+  id        String    @id @default(uuid())
+  storeId   String
+  store     Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  body      String
+  pinned    Boolean   @default(false)
+  doneAt    DateTime? // ticked off (e.g. the order was entered); kept under Done
+  createdBy String? // user id
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([storeId, createdAt])
+}
+
+model SaleItem {
+  id             String          @id @default(uuid())
+  saleId         String
+  sale           Sale            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity       Int
+  returnedQty    Int             @default(0) // Units of this line returned by the customer and put back in stock
+  unitPrice      Float
+  variant        String? // Size/colour chosen on the website, e.g. "L · Navy"
+  variantId      String? // The exact size/colour stock row this line took from
+  productVariant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  createdAt      DateTime        @default(now())
+
+  @@index([saleId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+/// Stock per size and colour of a product (clothing). The product's Stock row
+/// holds the total of these, so everything that reads product stock still works.
+model ProductVariant {
+  id                 String     @id @default(uuid())
+  storeId            String
+  store              Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId          String
+  product            Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size               String     @default("") // "" when the product has no sizes
+  color              String     @default("") // "" when the product has no colours
+  quantity           Int        @default(0)
+  lowStockIgnoredQty Int? // Low-stock alert ignored while stock stays at or below this
+  saleItems          SaleItem[]
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@unique([productId, size, color])
+  @@index([storeId])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  action    String
+  details   String
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String // "info" | "warning" | "error"
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
+}
+
+/// A phone or computer that gets Karmify alerts as phone notifications
+/// (Settings → Phone notifications). One row per browser push subscription.
+model PushDevice {
+  id         String   @id @default(uuid())
+  storeId    String
+  store      Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  /// The push service address for this browser; unique per device.
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  /// Also alert for low stock, stock received and problems to fix, not only new website orders.
+  everything Boolean  @default(false)
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([storeId])
+}
