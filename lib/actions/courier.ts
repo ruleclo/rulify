@@ -238,7 +238,7 @@ export async function sendOrderToCourier(saleId: string, form: CourierOrderForm)
   });
 }
 
-// Upaya product categories: Living & Decor ships as household goods, everything else as clothing.
+// Upaya product categories: Rule ships clothing.
 const UPAYA_CATEGORY = { clothing: 1, household: 6 };
 
 /**
@@ -279,7 +279,7 @@ export async function bookSaleWithUpaya(saleId: string, service?: number) {
       landmark,
       areaId: sale.courierAreaId,
       serviceTypeId,
-      categoryId: sale.brand === "decor" ? UPAYA_CATEGORY.household : UPAYA_CATEGORY.clothing,
+      categoryId: UPAYA_CATEGORY.clothing,
       description: sale.items.map(item => `${item.quantity} x ${itemName(item)}`).join(", ").slice(0, 2500),
       declaredValue: Math.max(1, Math.round(goods)),
       codAmount: courierCodAmount(sale),

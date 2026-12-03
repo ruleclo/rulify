@@ -3,17 +3,15 @@
 import { useSyncExternalStore } from "react";
 import { getCached } from "@/lib/resourceCache";
 
-// Which shop the dashboard shows: Rule Originals, Rule Living & Decor, or both.
-// Rulify always opens on Originals; a switch lasts until the tab is closed
-// (sessionStorage), so the next visit starts on Originals again. Pages don't filter themselves: useResources
-// applies filterForShop to products, sales, stock and movements for them.
+// Rule has one shop, so every page shows everything ("all"). The shop helpers
+// stay so website orders and products keep their "originals" tag.
 
-export type Shop = "all" | "originals" | "decor";
+export type Shop = "all" | "originals";
 export type ShopName = Exclude<Shop, "all">;
 
-export const SHOP_LABELS: Record<Shop, string> = { all: "All shops", originals: "Originals", decor: "Living & Decor" };
+export const SHOP_LABELS: Record<Shop, string> = { all: "All shops", originals: "Originals" };
 /** The product "brand" text that puts a product in a shop. */
-export const SHOP_BRAND: Record<ShopName, string> = { originals: "Rule Originals", decor: "Rule Living & Decor" };
+export const SHOP_BRAND: Record<ShopName, string> = { originals: "Rule Originals" };
 
 const STORAGE_KEY = "karmify_shop";
 const listeners = new Set<() => void>();
@@ -29,22 +27,21 @@ function subscribe(listener: () => void) {
 
 export function readShop(): Shop {
   try {
-    const value = sessionStorage.getItem(STORAGE_KEY);
-    return value === "all" || value === "decor" ? value : "originals";
+    return sessionStorage.getItem(STORAGE_KEY) === "originals" ? "originals" : "all";
   } catch {
-    return "originals";
+    return "all";
   }
 }
 
 export function useShop(): Shop {
-  return useSyncExternalStore(subscribe, readShop, () => "originals");
+  return useSyncExternalStore(subscribe, readShop, () => "all");
 }
 
 export function setShop(shop: Shop) {
   try {
     sessionStorage.setItem(STORAGE_KEY, shop);
   } catch {
-    // Storage blocked: stays on Originals.
+    // Storage blocked: stays on all.
   }
   listeners.forEach(listener => listener());
 }
@@ -52,7 +49,6 @@ export function setShop(shop: Shop) {
 /** A product's shop from its brand text ("Rule Originals" → originals); null = not set. */
 export function productShop(brand: string | null | undefined): ShopName | null {
   const b = (brand ?? "").toLowerCase();
-  if (b.includes("decor") || b.includes("living")) return "decor";
   if (b.includes("original") || b.includes("activewear")) return "originals";
   return null;
 }
@@ -62,7 +58,7 @@ type ProductLike = { id: string; brand?: string | null };
 
 /** A sale's shop: stored on it, else from a website tag in the address, else from its products. */
 export function saleShop(sale: SaleLike, shopOfProduct: (productId: string) => ShopName | null): ShopName | null {
-  if (sale.brand === "originals" || sale.brand === "decor") return sale.brand;
+  if (sale.brand === "originals") return sale.brand;
   const tag = /^\[([^\]]+)\]/.exec(sale.customerAddress ?? "")?.[1];
   const fromTag = tag ? productShop(tag) : null;
   if (fromTag) return fromTag;

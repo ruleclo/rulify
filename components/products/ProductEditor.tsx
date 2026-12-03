@@ -464,9 +464,8 @@ function Editor({ target, categories, suppliers, currentStock, onClose, onSaved,
                 onChange={e => setForm(f => ({ ...f, brand: e.target.value }))}
                 className="w-full px-3 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/30 transition-all hover:border-border/80"
               >
-                <option value="">Not set (shows under All shops only)</option>
+                <option value="">Not set</option>
                 <option value={SHOP_BRAND.originals}>{SHOP_BRAND.originals}</option>
-                <option value={SHOP_BRAND.decor}>{SHOP_BRAND.decor}</option>
                 {form.brand && !productShop(form.brand) && <option value={form.brand}>{form.brand}</option>}
               </select>
             </div>

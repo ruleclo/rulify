@@ -20,7 +20,7 @@ type WebsiteProduct = {
   price: number;
   image?: string | null;
   /** Which website shop the product is in. */
-  shop?: "originals" | "decor";
+  shop?: "originals";
   /** The website's sizes and colour names, to create matching stock rows. */
   sizes?: string[];
   colors?: string[];
@@ -153,7 +153,7 @@ export async function POST(request: Request) {
           costPrice: 0,
           sellingPrice: body.price,
           status: "active",
-          brand: body.shop === "decor" ? "Rule Living & Decor" : "Rule Originals",
+          brand: "Rule Originals",
           imageUrl: body.image ?? null,
           description: "Added from the Rule website admin. The SKU is the website URL name so website orders match.",
         },

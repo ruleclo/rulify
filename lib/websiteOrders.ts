@@ -107,7 +107,6 @@ export function isWebsiteOrder(value: unknown): value is WebsiteOrderRow {
 const BRAND_LABELS: Record<string, string> = {
   originals: "Originals",
   activewear: "Activewear",
-  decor: "Living & Decor",
 };
 
 function formatAddress(row: WebsiteOrderRow) {
@@ -291,7 +290,7 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
         paymentStatus: row.status === "Delivered" ? "PAID" : "UNPAID",
         deliveryStatus: mapDeliveryStatus(row.status),
         source: "website",
-        brand: row.brand === "decor" ? "decor" : row.brand === "originals" || row.brand === "activewear" ? "originals" : null,
+        brand: row.brand === "originals" || row.brand === "activewear" ? "originals" : null,
         externalOrderId: row.order_id,
         notes: row.notes?.trim().slice(0, 1000) || null,
         referral: referralText(row.address),

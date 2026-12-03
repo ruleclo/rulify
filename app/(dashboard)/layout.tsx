@@ -7,7 +7,6 @@ import { GlobalSearch } from "@/components/shared/GlobalSearch";
 import { NotesButton } from "@/components/shared/NotesButton";
 import { NotificationBell } from "@/components/shared/NotificationBell";
 import { OfflineBanner } from "@/components/shared/OfflineBanner";
-import { ShopSwitch } from "@/components/shared/ShopSwitch";
 import { AlertTriangle, CheckCircle2, Info, Loader2, Moon, Sun, Settings, XCircle } from "lucide-react";
 import { UserButton, useAuth } from "@clerk/nextjs";
 import { Toaster } from "sonner";
@@ -89,7 +88,6 @@ export default function DashboardLayout({
         </Link>
 
         {/* Which shop every page shows */}
-        <ShopSwitch />
 
         {/* Search */}
         <GlobalSearch />

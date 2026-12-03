@@ -54,7 +54,7 @@ export function useResources<R extends Defs>(defs: R) {
   // render mustn't either, even if a prefetch already filled the cache.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const version = useSyncExternalStore(subscribeToCache, getCacheVersion, getServerCacheVersion);
-  // The shop switch (Originals / Living & Decor / all) filters what every page sees.
+  // The shop switch (kept for a future second shop; Rule shows all) filters what every page sees.
   const shop = useShop();
 
   const { values, loading } = useMemo(() => {

@@ -307,7 +307,7 @@ model Sale {
   courierCommentBy    String? // Who wrote it: "You", "Rider", "Upaya staff" or a name
   courierCommentTimes String? // JSON [{t, us, at}]: when each comment was made. Upaya's tracking has no times, so they're kept from its webhooks and our own sends
   notes               String? // The customer's note from the website checkout
-  brand               String? // "originals" | "decor": which shop the sale belongs to (null = not set)
+  brand               String? // "originals": which shop the sale belongs to (null = not set)
   kind                String         @default("sale") // "sale" | "pr" (given away free for promotion: stock goes out, no money comes in)
   deliveryVia         String? // "yango": a walk-in paid at the till and sent with Yango (null = studio, Upaya or other)
   referral            String? // Website orders: where the customer came from, "source · medium · campaign · /landing" (e.g. "instagram · paid · hoodie-reel · /product/x")

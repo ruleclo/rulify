@@ -54,7 +54,7 @@ const nepalParts = (value: Date) => {
 };
 
 const statusLabel = (status: string) => DELIVERY_STATUSES.find(d => d.value === status)?.label ?? status;
-const shopLabel = (brand: string | null) => (brand === "decor" ? "Living & Decor" : brand === "originals" ? "Originals" : "");
+const shopLabel = (brand: string | null) => (brand === "originals" ? "Originals" : "");
 
 function orderRow(sale: Sale) {
   const { date, time } = nepalParts(new Date(sale.createdAt));

@@ -385,7 +385,7 @@ export function buildAnalytics(
       if (size) add(sizeMap, size.toUpperCase(), size.toUpperCase(), item.quantity);
       if (color) add(colourMap, color.toLowerCase(), titleCase(color), item.quantity);
     }
-    add(brandMap, sale.brand ?? "none", sale.brand === "decor" ? "Living & Decor" : sale.brand === "originals" ? "Originals" : "Not set", value, order);
+    add(brandMap, sale.brand ?? "none", sale.brand === "originals" ? "Originals" : "Not set", value, order);
     add(paymentMap, sale.paymentMethod, sale.paymentMethod === "QR" ? "QR payment" : sale.paymentMethod === "CASH" ? "Cash at the till" : "Cash on delivery", value, order);
     if (sale.customerName || sale.customerPhone || sale.customerEmail) {
       const key = customerKey(sale);

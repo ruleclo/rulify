@@ -655,7 +655,7 @@ export type SaleInput = {
   totalAmount: number;
   paymentMethod: PaymentMethod;
   /** Which shop the sale belongs to. */
-  brand?: "originals" | "decor" | null;
+  brand?: "originals" | null;
   /** Sold over the counter: paid now (cash or QR) and handed over, so nothing to deliver or collect. */
   walkIn?: boolean;
   /** Delivery where the customer paid part up front; codAmount is what's left to collect. */
@@ -894,7 +894,7 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
           ...money,
           paymentStatus,
           paymentMethod,
-          brand: data.brand === "originals" || data.brand === "decor" ? data.brand : null,
+          brand: data.brand === "originals" ? data.brand : null,
           kind: pr ? "pr" : "sale",
           deliveryVia,
           ...(handedOver && { deliveryStatus: DeliveryStatus.DELIVERED }),

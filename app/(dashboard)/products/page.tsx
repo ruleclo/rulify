@@ -26,7 +26,7 @@ import { Button } from "@/components/shared/Button";
 import { mutate } from "@/lib/mutate";
 import { useUrlState } from "@/lib/useUrlState";
 import type { Product } from "@/lib/types";
-import { SHOP_BRAND, useShop } from "@/lib/shop";
+import { SHOP_BRAND } from "@/lib/shop";
 import { summarizeVariants, variantCountLabel } from "@/components/shared/VariantStock";
 import { StockTableEditor } from "@/components/products/StockTableEditor";
 
@@ -38,7 +38,6 @@ export default function ProductsPage() {
     stocks: resources.stocks,
   });
   const [search, setSearch] = useUrlState("q");
-  const shop = useShop();
   const [activeTab, setActiveTab] = useState("all");
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -91,7 +90,7 @@ export default function ProductsPage() {
   const toggleAllStock = () => setStockOpen(allStockOpen ? new Set() : new Set(withSizes.map(p => p.id)));
 
   // New products go to the shop being viewed.
-  const openAdd = () => setEditorTarget({ mode: "add", brand: shop === "all" ? "" : SHOP_BRAND[shop] });
+  const openAdd = () => setEditorTarget({ mode: "add", brand: SHOP_BRAND.originals });
   const openEdit = (p: Product) => setEditorTarget({ mode: "edit", product: p });
 
   // A click anywhere on a row opens the product's page, except on its own controls.
