@@ -12,7 +12,6 @@ const isServerToServer = createRouteMatcher([
   '/api/upaya/webhook/(.*)',
   '/api/website-orders',
   '/api/website-products',
-  '/api/cron/sheets-backup',
   '/api/cron/future-orders',
 ])
 
