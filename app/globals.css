@@ -3,28 +3,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* #F4F4F6: a soft, slightly cool page background */
-  --background: 240 9% 96%;
+  /* #E0E0E0: a plain grey page background */
+  --background: 0 0% 88%;
   /* Near-black text */
-  --foreground: 240 10% 7%;
+  --foreground: 0 0% 7%;
 
-  /* White → card */
-  --card: 0 0% 100%;
-  --card-foreground: 240 10% 7%;
+  /* Light grey (#F2F2F2) → card */
+  --card: 0 0% 95%;
+  --card-foreground: 0 0% 7%;
 
-  --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 7%;
+  --popover: 0 0% 97%;
+  --popover-foreground: 0 0% 7%;
 
   /* #111111 (near-black) → primary */
   --primary: 0 0% 7%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 240 6% 91%;
+  --secondary: 0 0% 83%;
   --secondary-foreground: 0 0% 10%;
 
-  --muted: 240 6% 95%;
-  /* Secondary text: dark enough to read comfortably (about 7:1 on white) */
-  --muted-foreground: 240 5% 36%;
+  --muted: 0 0% 90%;
+  /* Secondary text: dark enough to read comfortably (about 7:1 on the grey cards) */
+  --muted-foreground: 0 0% 30%;
 
   /* accent same as primary */
   --accent: 0 0% 7%;
@@ -34,8 +34,8 @@
   --destructive-foreground: 0 0% 100%;
 
   /* Light hairline borders */
-  --border: 240 6% 89%;
-  --input: 240 6% 88%;
+  --border: 0 0% 80%;
+  --input: 0 0% 78%;
   /* near-black → ring */
   --ring: 0 0% 7%;
 
@@ -57,23 +57,24 @@
   /* Native controls (checkboxes, date pickers, scrollbars, select menus) draw dark too. */
   color-scheme: dark;
 
-  --background: 0 0% 6%;
+  /* Full black page, cards a step above it */
+  --background: 0 0% 0%;
   --foreground: 0 0% 93%;
 
-  --card: 0 0% 10%;
+  --card: 0 0% 6%;
   --card-foreground: 0 0% 93%;
 
-  --popover: 0 0% 10%;
+  --popover: 0 0% 7%;
   --popover-foreground: 0 0% 93%;
 
   /* #f2f2f2: a little brighter so it reads on the dark background */
   --primary: 0 0% 95%;
   --primary-foreground: 0 0% 7%;
 
-  --secondary: 0 0% 16%;
+  --secondary: 0 0% 12%;
   --secondary-foreground: 0 0% 93%;
 
-  --muted: 0 0% 14%;
+  --muted: 0 0% 10%;
   --muted-foreground: 0 0% 62%;
 
   --accent: 0 0% 95%;
@@ -82,17 +83,17 @@
   --destructive: 0 60% 50%;
   --destructive-foreground: 0 0% 100%;
 
-  --border: 0 0% 18%;
-  --input: 0 0% 14%;
+  --border: 0 0% 14%;
+  --input: 0 0% 11%;
   --ring: 0 0% 70%;
 
-  --sidebar-background: 0 0% 4%;
+  --sidebar-background: 0 0% 0%;
   --sidebar-foreground: 0 0% 78%;
   --sidebar-primary: 0 0% 95%;
   --sidebar-primary-foreground: 0 0% 7%;
-  --sidebar-accent: 0 0% 10%;
+  --sidebar-accent: 0 0% 8%;
   --sidebar-accent-foreground: 0 0% 90%;
-  --sidebar-border: 0 0% 13%;
+  --sidebar-border: 0 0% 11%;
   --sidebar-ring: 0 0% 70%;
 }
 

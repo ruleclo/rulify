@@ -62,7 +62,7 @@ export default function DashboardLayout({
     const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
     document.documentElement.classList.toggle("dark", next === "dark");
     // The phone's status bar follows (its meta tag is added by the script in app/layout.tsx).
-    document.getElementById("app-theme-color")?.setAttribute("content", next === "dark" ? "#171717" : "#ffffff");
+    document.getElementById("app-theme-color")?.setAttribute("content", next === "dark" ? "#0d0d0d" : "#efefef");
     try {
       localStorage.setItem("theme", next);
     } catch {
