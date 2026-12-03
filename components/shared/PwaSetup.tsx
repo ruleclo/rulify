@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { listenForInstallPrompt } from "@/lib/pwa";
 
 /**
- * Makes Karmify installable and quick to reopen: registers the service worker
+ * Makes Rulify installable and quick to reopen: registers the service worker
  * (public/sw.js) and catches the install prompt. Production only: in
  * development a worker would keep serving old copies of files being edited,
  * so any left over from a production build is removed instead.

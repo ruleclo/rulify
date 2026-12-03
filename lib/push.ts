@@ -6,8 +6,8 @@ import { WEBSITE_ORDER_NOTIFICATION } from "@/lib/orders";
 import { notificationLink } from "@/lib/notifications";
 
 // Phone notifications (web push). Each phone that switched them on in Settings
-// has a PushDevice row; when Karmify raises a notification, the phones that
-// want that kind get it on their lock screen, even with Karmify closed.
+// has a PushDevice row; when Rulify raises a notification, the phones that
+// want that kind get it on their lock screen, even with Rulify closed.
 //
 // Needs NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (one pair for the
 // whole app, made once with `npx web-push generate-vapid-keys`). Without them
@@ -31,7 +31,7 @@ export function pushConfigured() {
 export type PushMessage = {
   title: string;
   body: string;
-  /** The Karmify page to open when the notification is tapped. */
+  /** The Rulify page to open when the notification is tapped. */
   url: string;
   /** Notifications with the same tag replace each other instead of piling up. */
   tag?: string;
@@ -75,7 +75,7 @@ async function sendTo(devices: Device[], message: PushMessage) {
 /** Whether a notification counts as a new website order (which every signed-up phone gets). */
 const isWebsiteOrder = (title: string) => title === WEBSITE_ORDER_NOTIFICATION;
 
-/** Pushes a just-created Karmify notification to the phones that want it. Never throws. */
+/** Pushes a just-created Rulify notification to the phones that want it. Never throws. */
 export async function pushNotification(storeId: string, title: string, message: string) {
   try {
     if (!pushConfigured()) return;
@@ -104,8 +104,8 @@ export async function pushTest(storeId: string, endpoint: string) {
   if (!device) return { sent: 0, failed: 0, missing: true };
   return {
     ...(await sendTo([device], {
-      title: "Karmify notifications are on",
-      body: "New website orders will show up here, even when Karmify is closed.",
+      title: "Rulify notifications are on",
+      body: "New website orders will show up here, even when Rulify is closed.",
       url: "/settings",
       tag: "karmify-test",
     })),

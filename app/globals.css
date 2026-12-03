@@ -15,8 +15,8 @@
   --popover: 0 0% 100%;
   --popover-foreground: 240 10% 7%;
 
-  /* #A5121C (blood red) → primary */
-  --primary: 356 80% 36%;
+  /* #111111 (near-black) → primary */
+  --primary: 0 0% 7%;
   --primary-foreground: 0 0% 100%;
 
   --secondary: 240 6% 91%;
@@ -27,7 +27,7 @@
   --muted-foreground: 240 5% 36%;
 
   /* accent same as primary */
-  --accent: 356 80% 36%;
+  --accent: 0 0% 7%;
   --accent-foreground: 0 0% 100%;
 
   --destructive: 0 72% 51%;
@@ -36,20 +36,20 @@
   /* Light hairline borders */
   --border: 240 6% 89%;
   --input: 240 6% 88%;
-  /* #A5121C → ring */
-  --ring: 356 80% 36%;
+  /* near-black → ring */
+  --ring: 0 0% 7%;
 
   --radius: 0.875rem;
 
   /* Sidebar: dark near-black */
   --sidebar-background: 0 0% 6%;
   --sidebar-foreground: 0 0% 82%;
-  --sidebar-primary: 356 80% 36%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary: 0 0% 100%;
+  --sidebar-primary-foreground: 0 0% 7%;
   --sidebar-accent: 0 0% 13%;
   --sidebar-accent-foreground: 0 0% 93%;
   --sidebar-border: 0 0% 16%;
-  --sidebar-ring: 356 80% 36%;
+  --sidebar-ring: 0 0% 70%;
 }
 
 .dark {
@@ -65,9 +65,9 @@
   --popover: 0 0% 10%;
   --popover-foreground: 0 0% 93%;
 
-  /* #CE222D: a little brighter so it reads on the dark background */
-  --primary: 356 72% 47%;
-  --primary-foreground: 0 0% 100%;
+  /* #f2f2f2: a little brighter so it reads on the dark background */
+  --primary: 0 0% 95%;
+  --primary-foreground: 0 0% 7%;
 
   --secondary: 0 0% 16%;
   --secondary-foreground: 0 0% 93%;
@@ -75,30 +75,30 @@
   --muted: 0 0% 14%;
   --muted-foreground: 0 0% 62%;
 
-  --accent: 356 72% 47%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 0 0% 95%;
+  --accent-foreground: 0 0% 7%;
 
   --destructive: 0 60% 50%;
   --destructive-foreground: 0 0% 100%;
 
   --border: 0 0% 18%;
   --input: 0 0% 14%;
-  --ring: 356 72% 47%;
+  --ring: 0 0% 70%;
 
   --sidebar-background: 0 0% 4%;
   --sidebar-foreground: 0 0% 78%;
-  --sidebar-primary: 356 72% 47%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary: 0 0% 95%;
+  --sidebar-primary-foreground: 0 0% 7%;
   --sidebar-accent: 0 0% 10%;
   --sidebar-accent-foreground: 0 0% 90%;
   --sidebar-border: 0 0% 13%;
-  --sidebar-ring: 356 72% 47%;
+  --sidebar-ring: 0 0% 70%;
 }
 
-/* The dark-mode red is right for buttons and bars, but too dark for small text
-   on the dark cards (about 3:1). Red text gets a lighter shade (#F65A65, about 5.4:1). */
+/* Primary text on dark cards: near-white.
+ */
 .dark .text-primary {
-  color: hsl(356 90% 66%);
+  color: hsl(0 0% 95%);
 }
 
 @theme {
@@ -500,7 +500,7 @@ div.data-row:hover {
 }
 
 /*
- * Custom cursor, the same arrow as the Karmalu website (karmalu/app/globals.css):
+ * Custom cursor, the same arrow as the Rule website (karmalu/app/globals.css):
  * dark with a white outline, olive over anything clickable. Text fields keep
  * the text cursor. Unlayered so it wins over Tailwind's cursor utilities.
  */

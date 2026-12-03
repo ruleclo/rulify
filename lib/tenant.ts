@@ -38,7 +38,7 @@ export const getTenant = cache(async (): Promise<Tenant | null> => {
     return { userId, storeId: existing.store.id, storeName: existing.store.name };
   }
 
-  // A login with no store. Karmify is the shop's own back office, so a stranger
+  // A login with no store. Rulify is the shop's own back office, so a stranger
   // who signs up gets nothing unless KARMIFY_OPEN_SIGNUP=true (for setting up a
   // brand-new shop). Clerk's sign-up should also be set to Restricted.
   if (process.env.KARMIFY_OPEN_SIGNUP !== "true") return null;
@@ -49,7 +49,7 @@ export const getTenant = cache(async (): Promise<Tenant | null> => {
     ?? clerkUser?.emailAddresses[0]?.emailAddress
     ?? `clerk_${userId}@karmify.com`;
   const name = existing?.name
-    ?? (`${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() || "Karmify User");
+    ?? (`${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() || "Rulify User");
 
   const store = await db.store.upsert({
     where: { ownerId: userId },
@@ -74,7 +74,7 @@ export async function requireTenant(): Promise<Tenant> {
     const { userId } = await auth();
     throw new UserError(
       userId
-        ? "This account doesn't have access to Karmify. Ask the shop owner to add you."
+        ? "This account doesn't have access to Rulify. Ask the shop owner to add you."
         : "Your session has expired. Please sign in again."
     );
   }

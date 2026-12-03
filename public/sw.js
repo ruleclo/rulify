@@ -1,4 +1,4 @@
-// Karmify's service worker (registered by components/shared/PwaSetup.tsx in production).
+// Rulify's service worker (registered by components/shared/PwaSetup.tsx in production).
 //
 // It never stores pages or data: those are private to the signed-in shop and
 // change all the time, so they always come from the server. It keeps only:
@@ -81,7 +81,7 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : "" }; }
-  const title = data.title || "Karmify";
+  const title = data.title || "Rulify";
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || "",
     icon: "/icons/icon-192.png",
@@ -93,7 +93,7 @@ self.addEventListener("push", (event) => {
   }));
 });
 
-// Tapping one opens that page in Karmify: in a window already open if there is one.
+// Tapping one opens that page in Rulify: in a window already open if there is one.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "/customers", self.location.origin).href;

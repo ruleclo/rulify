@@ -7,7 +7,7 @@ import { trackOrder } from "@/lib/upaya";
 import { notify } from "@/lib/actions/helpers";
 
 // Only one store may use the Upaya account, because anyone who signs up to
-// Karmify gets a store of their own. With no store named, nobody can ship.
+// Rulify gets a store of their own. With no store named, nobody can ship.
 export const courierEnabledFor = (storeId: string) =>
   Boolean(process.env.UPAYA_API_KEY) && process.env.UPAYA_STORE_ID === storeId;
 

@@ -54,7 +54,7 @@ async function call<T>(path: string, options: { method?: string; body?: unknown;
     console.error("[upaya]", options.method ?? "GET", path.split("?")[0], res.status, detail);
     throw new UpayaError(detail, res.status, Number(res.headers.get("retry-after")) || null);
   }
-  if (json === null) throw new UpayaError("Upaya sent a response Karmify couldn't read.", null);
+  if (json === null) throw new UpayaError("Upaya sent a response Rulify couldn't read.", null);
   return json as T;
 }
 

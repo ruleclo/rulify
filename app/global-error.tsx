@@ -19,11 +19,11 @@ export default function GlobalError({
     <html lang="en">
       <body style={{ fontFamily: "system-ui, sans-serif", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0, textAlign: "center", padding: 24 }}>
         <div>
-          <h1 style={{ fontSize: 20, margin: 0 }}>Karmify couldn&apos;t load</h1>
+          <h1 style={{ fontSize: 20, margin: 0 }}>Rulify couldn&apos;t load</h1>
           <p style={{ color: "#666", fontSize: 14 }}>Your saved data is safe. Please try again in a moment.</p>
           <button
             onClick={() => unstable_retry()}
-            style={{ padding: "10px 16px", borderRadius: 10, border: 0, background: "#A5121C", color: "#fff", fontWeight: 600, cursor: "pointer" }}
+            style={{ padding: "10px 16px", borderRadius: 10, border: 0, background: "#111111", color: "#fff", fontWeight: 600, cursor: "pointer" }}
           >
             Try again
           </button>

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
-// Installing Karmify as an app. Android and desktop Chrome/Edge offer an
+// Installing Rulify as an app. Android and desktop Chrome/Edge offer an
 // install prompt (the "beforeinstallprompt" event, which fires once, early, on
 // whichever page loads first, so it's caught here at startup). iPhone Safari
 // has no prompt: people add it from the Share menu instead.
@@ -39,7 +39,7 @@ export function listenForInstallPrompt() {
   });
 }
 
-/** True when Karmify is running as the installed app (not in a browser tab). */
+/** True when Rulify is running as the installed app (not in a browser tab). */
 export function isStandalone() {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -69,7 +69,7 @@ export function useInstallState(): InstallState {
   return useSyncExternalStore(subscribe, snapshot, () => "unavailable");
 }
 
-/** Shows the browser's install dialog. Resolves true if Karmify was installed. */
+/** Shows the browser's install dialog. Resolves true if Rulify was installed. */
 export async function promptInstall() {
   const event = deferred;
   if (!event) return false;

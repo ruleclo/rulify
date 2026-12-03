@@ -7,7 +7,7 @@ import { customerIdentityKey, findOrCreateCustomerId } from "@/lib/customerIdent
 import { findVariant, syncStockTotal } from "@/lib/variants";
 import { optionsText } from "@/lib/orders";
 
-// Turns a Karmalu website order into a Karmify Sale. Used by the Sync Website
+// Turns a Rule website order into a Rulify Sale. Used by the Sync Website
 // button and by the endpoint the website calls when an order is placed.
 
 export type WebsiteOrderItem = {
@@ -186,22 +186,22 @@ async function getOrCreatePlaceholderProduct(tx: Prisma.TransactionClient, store
 }
 
 /**
- * Logged when a website order is deleted in Karmify. Its details start with the
+ * Logged when a website order is deleted in Rulify. Its details start with the
  * website's order number, and that order is never imported again: the website
  * keeps its own copy, which Sync Website would otherwise bring back.
  */
 export const WEBSITE_ORDER_DELETED = "Website Order Deleted";
 
 export const deletedOrderDetails = (orderId: string, invoiceNumber: string) =>
-  `${orderId} (${invoiceNumber}) was deleted in Karmify, so it won't be imported again.`;
+  `${orderId} (${invoiceNumber}) was deleted in Rulify, so it won't be imported again.`;
 
-/** Website order numbers deleted in Karmify. */
+/** Website order numbers deleted in Rulify. */
 export async function deletedWebsiteOrderIds(storeId: string) {
   const logs = await db.activityLog.findMany({ where: { storeId, action: WEBSITE_ORDER_DELETED }, select: { details: true } });
   return new Set(logs.map((log) => log.details.split(" ")[0]));
 }
 
-/** Saves one website order, returning null if it was already imported or was deleted in Karmify. */
+/** Saves one website order, returning null if it was already imported or was deleted in Rulify. */
 export function importWebsiteOrder(storeId: string, warehouseId: string, row: WebsiteOrderRow) {
   return db.$transaction(async (tx) => {
     await lockDocumentNumbering(tx, storeId);
@@ -213,7 +213,7 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
     });
     if (already) return null;
 
-    // Deleted in Karmify on purpose (a cancelled or test order): leave it deleted.
+    // Deleted in Rulify on purpose (a cancelled or test order): leave it deleted.
     const deleted = await tx.activityLog.findFirst({
       where: { storeId, action: WEBSITE_ORDER_DELETED, details: { startsWith: `${row.order_id} ` } },
       select: { id: true },
@@ -306,7 +306,7 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
     for (const item of itemsData) {
       if (!item.matched) continue;
 
-      // A size Karmify doesn't have: taking from the total alone would make it
+      // A size Rulify doesn't have: taking from the total alone would make it
       // disagree with the sizes, so nothing is taken and staff are told instead.
       if (item.sizeMissing) continue;
 

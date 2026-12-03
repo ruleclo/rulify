@@ -16,7 +16,7 @@ const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
  * What this device can do:
  * - `ios-browser`: an iPhone in Safari; Apple allows notifications only in the Home Screen app.
  * - `unsupported`: an old browser, or a local test copy (no service worker outside production).
- * - `blocked`: notifications were refused for Karmify in the phone's settings.
+ * - `blocked`: notifications were refused for Rulify in the phone's settings.
  */
 type Support = "checking" | "ready" | "ios-browser" | "unsupported" | "blocked";
 
@@ -28,7 +28,7 @@ function detectSupport(): Support {
   return "ready";
 }
 
-/** The service worker, or null if it isn't running (it should be within a few seconds of opening Karmify). */
+/** The service worker, or null if it isn't running (it should be within a few seconds of opening Rulify). */
 async function workerRegistration(): Promise<ServiceWorkerRegistration | null> {
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), 8000));
   return Promise.race([navigator.serviceWorker.ready, timeout]);
@@ -56,7 +56,7 @@ async function readDeviceState() {
 
 /**
  * Settings → Phone notifications: lock-screen alerts for new website orders on
- * this phone or computer, even when Karmify is closed. Per device, like the
+ * this phone or computer, even when Rulify is closed. Per device, like the
  * Dashboard lock: each phone that should ring switches it on once.
  */
 export function PhoneNotificationsCard() {
@@ -95,7 +95,7 @@ export function PhoneNotificationsCard() {
       }
       const registration = await workerRegistration();
       if (!registration) {
-        toast.error("Karmify's app setup is still loading. Wait a moment and try again.");
+        toast.error("Rulify's app setup is still loading. Wait a moment and try again.");
         return;
       }
       const subscription =
@@ -166,8 +166,8 @@ export function PhoneNotificationsCard() {
           <h2 id="phone-notifications-title" className="font-bold text-base">Phone notifications</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {on
-              ? <>On for this device. New website orders show on the lock screen, even when Karmify is closed.</>
-              : <>Get an alert on this phone the moment a website order comes in, even when Karmify is closed.</>}
+              ? <>On for this device. New website orders show on the lock screen, even when Rulify is closed.</>
+              : <>Get an alert on this phone the moment a website order comes in, even when Rulify is closed.</>}
           </p>
           <p className="mt-2 text-[11px] text-muted-foreground">
             Per device: switch it on once on each phone that should ring. Tapping an alert opens the order.
@@ -175,16 +175,16 @@ export function PhoneNotificationsCard() {
 
           {support === "ios-browser" && (
             <Note>
-              On iPhone, notifications work only in the Karmify app: add Karmify to your Home Screen (Share → Add to Home Screen), open it from there, then come back here.
+              On iPhone, notifications work only in the Rulify app: add Rulify to your Home Screen (Share → Add to Home Screen), open it from there, then come back here.
             </Note>
           )}
           {support === "blocked" && (
             <Note>
-              Notifications are blocked for Karmify on this device. Allow them in the phone&apos;s settings (Settings → Notifications, or the site settings in your browser), then come back here.
+              Notifications are blocked for Rulify on this device. Allow them in the phone&apos;s settings (Settings → Notifications, or the site settings in your browser), then come back here.
             </Note>
           )}
           {support === "unsupported" && (
-            <Note>This browser can&apos;t show Karmify notifications. Use the installed Karmify app, or Chrome, Edge or Safari.</Note>
+            <Note>This browser can&apos;t show Rulify notifications. Use the installed Rulify app, or Chrome, Edge or Safari.</Note>
           )}
           {support === "ready" && !configured && (
             <Note>Phone notifications aren&apos;t set up on the server yet (the VAPID keys), so nothing can be switched on.</Note>

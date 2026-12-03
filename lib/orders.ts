@@ -162,7 +162,7 @@ export type Customer = {
   sales: Sale[];
 };
 
-/** A customer already in Karmify whose name or phone is what's being typed. */
+/** A customer already in Rulify whose name or phone is what's being typed. */
 export type CustomerMatch = {
   customerId: string;
   code: string;

@@ -124,9 +124,9 @@ function dateRange(filter: string, custom: CustomRange | null): [Date, Date] | n
 /**
  * The day a parcel counts on: a finished one (delivered, returned) on the day it
  * finished, so "Today" shows what was delivered today whenever it was booked; a
- * moving one on the day it was booked. Karmify doesn't keep a separate finish
+ * moving one on the day it was booked. Rulify doesn't keep a separate finish
  * time, but a finished parcel is never checked again, so its last check is when
- * Upaya's webhook (or a refresh) told Karmify it had finished.
+ * Upaya's webhook (or a refresh) told Rulify it had finished.
  */
 function countsOn(sale: Sale, booked: Date) {
   const finished = COURIER_FINAL_STATUSES.includes(sale.courierStatus ?? "");
@@ -644,7 +644,7 @@ function TrackButton({ sale, onTrack }: Pick<RowProps, "sale" | "onTrack">) {
 }
 
 /**
- * The newest comment on the parcel (saved each time Karmify checks it with
+ * The newest comment on the parcel (saved each time Rulify checks it with
  * Upaya), and who wrote it. Opens the full thread with the cursor in the box.
  */
 function LatestComment({ sale, onTrack, className }: Pick<RowProps, "sale" | "onTrack"> & { className?: string }) {

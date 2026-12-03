@@ -187,7 +187,7 @@ async function bookCourierOrder(reference: string, order: Record<string, unknown
     const found = await findOrderByReference(reference).catch(() => null);
     if (found) return { trackingCode: found.trackingCode, status: found.status, alreadyBooked: true };
   }
-  throw new UserError("Upaya didn't confirm this order. Wait a minute and press Book again. Karmify checks for it first, so it won't be booked twice.");
+  throw new UserError("Upaya didn't confirm this order. Wait a minute and press Book again. Rulify checks for it first, so it won't be booked twice.");
 }
 
 export async function sendOrderToCourier(saleId: string, form: CourierOrderForm) {

@@ -1,6 +1,6 @@
 import { countsAsOrder, countsAsSale, customerKey, itemOptions } from "@/lib/orders";
 
-// Sales analytics, worked out in the browser from the orders Karmify already
+// Sales analytics, worked out in the browser from the orders Rulify already
 // loads. Kept free of React so it can be tested on its own.
 
 type AnalyticsSale = {

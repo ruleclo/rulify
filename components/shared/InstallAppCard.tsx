@@ -19,7 +19,7 @@ function readDismissed() {
 const isTouch = () => window.matchMedia("(pointer: coarse)").matches;
 
 /**
- * "Install Karmify" on phones: one tap on Android (the browser's install
+ * "Install Rulify" on phones: one tap on Android (the browser's install
  * dialog), or the two Share-menu steps on iPhone. Hidden inside the installed
  * app, and for good once dismissed.
  */
@@ -42,18 +42,18 @@ export function InstallAppCard() {
 
   async function install() {
     const accepted = await promptInstall();
-    if (accepted) toast.success("Karmify is on your home screen.");
+    if (accepted) toast.success("Rulify is on your home screen.");
   }
 
   return (
     <section
-      aria-label="Install Karmify"
+      aria-label="Install Rulify"
       className="relative flex items-start gap-3 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 shadow-sm animate-fade-in"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl shadow-md shadow-primary/20" />
       <div className="min-w-0 flex-1 pr-6">
-        <h2 className="text-sm font-bold text-foreground">Install Karmify on this phone</h2>
+        <h2 className="text-sm font-bold text-foreground">Install Rulify on this phone</h2>
         {state === "prompt" ? (
           <>
             <p className="mt-0.5 text-xs text-muted-foreground">Opens full-screen from your home screen, like an app.</p>

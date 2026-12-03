@@ -57,7 +57,7 @@ function isWebsiteProduct(value: unknown): value is WebsiteProduct {
   );
 }
 
-/** Karmify's active products with their stock: the admin's suggestions and the website's live stock. */
+/** Rulify's active products with their stock: the admin's suggestions and the website's live stock. */
 export async function GET(request: Request) {
   if (!isAuthorized(request)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   const storeId = process.env.WEBSITE_ORDERS_STORE_ID;
@@ -89,10 +89,10 @@ export async function GET(request: Request) {
 }
 
 /**
- * The Karmalu admin calls this when a product is saved, so Karmify's product
- * keeps the website's name and photo (its price stays Karmify's own). Found by the stored link, else by
+ * The Rule admin calls this when a product is saved, so Rulify's product
+ * keeps the website's name and photo (its price stays Rulify's own). Found by the stored link, else by
  * SKU = the website URL name; created (stock 0, website price) if missing.
- * Stock, cost and selling price are Karmify's own and are never changed here.
+ * Stock, cost and selling price are Rulify's own and are never changed here.
  */
 export async function POST(request: Request) {
   if (!isAuthorized(request)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
@@ -116,7 +116,7 @@ export async function POST(request: Request) {
       await db.product.update({
         where: { id: existing.id },
         // Prices are set separately in each app (the shop counter and the website can
-        // differ), so an existing product keeps its Karmify price.
+        // differ), so an existing product keeps its Rulify price.
         data: {
           name,
           ...(body.image !== undefined && { imageUrl: body.image }),
@@ -153,9 +153,9 @@ export async function POST(request: Request) {
           costPrice: 0,
           sellingPrice: body.price,
           status: "active",
-          brand: body.shop === "decor" ? "Karmalu Living & Decor" : "Karmalu Originals",
+          brand: body.shop === "decor" ? "Rule Living & Decor" : "Rule Originals",
           imageUrl: body.image ?? null,
-          description: "Added from the Karmalu website admin. The SKU is the website URL name so website orders match.",
+          description: "Added from the Rule website admin. The SKU is the website URL name so website orders match.",
         },
         select: { id: true },
       });

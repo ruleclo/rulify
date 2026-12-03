@@ -475,7 +475,7 @@ export default function SalesPage() {
     if (previous) fillCustomerFrom(previous);
   }
 
-  // Someone with this name or phone already in Karmify. One phone match is them;
+  // Someone with this name or phone already in Rulify. One phone match is them;
   // a name match (or several) is asked about, so their orders build one history.
   const matches = useMemo(
     () => findCustomerMatches(sales, { name: customer.name, phone: customer.phone }),
@@ -584,7 +584,7 @@ export default function SalesPage() {
   const subtotal = cart.reduce((a, c) => a + c.listPrice * c.quantity, 0);
   const discountAmount = cart.reduce((a, c) => a + Math.max(0, c.listPrice - c.unitPrice) * c.quantity, 0);
   // An exchange: the old items' worth comes off the new ones (recorded as discount). When
-  // they're worth more, the difference is owed back to the customer, outside Karmify.
+  // they're worth more, the difference is owed back to the customer, outside Rulify.
   const exchangeCredit = exchange ? Math.min(exchangeWorth, Math.max(0, subtotal - discountAmount)) : 0;
   const refundDue = exchange && cart.length > 0 ? Math.max(0, exchangeWorth - exchangeCredit) : 0;
   const total = subtotal - discountAmount - exchangeCredit;

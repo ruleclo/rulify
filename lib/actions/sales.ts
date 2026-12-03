@@ -82,7 +82,7 @@ export async function deleteSales(saleIds: string[], options: { restock?: boolea
     const storeId = tenant.storeId;
     if (saleIds.length === 0) return { deleted: 0, restocked: 0 };
 
-    // A deleted order would leave a live pickup Karmify can no longer track.
+    // A deleted order would leave a live pickup Rulify can no longer track.
     const withCourier = await db.sale.count({
       where: { id: { in: saleIds }, storeId, courierTrackingCode: { not: null }, ...courierStillOpen },
     });

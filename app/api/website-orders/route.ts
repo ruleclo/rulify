@@ -12,7 +12,7 @@ function isAuthorized(request: Request) {
   return Boolean(secret) && timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
-/** The Karmalu website calls this when a customer places an order. */
+/** The Rule website calls this when a customer places an order. */
 export async function POST(request: Request) {
   if (!isAuthorized(request)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       await notify(
         storeId,
         "Website size not in inventory",
-        `${saved.missingSizes.join(", ")} from ${order.order_id}: Karmify has no size/colour with that name, so stock wasn't reduced. Rename the size/colour in Products → Edit to match the website exactly.`,
+        `${saved.missingSizes.join(", ")} from ${order.order_id}: Rulify has no size/colour with that name, so stock wasn't reduced. Rename the size/colour in Products → Edit to match the website exactly.`,
         "warning"
       );
     }

@@ -25,15 +25,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Karmify",
+  title: "Rulify",
   description: "Smart Inventory & ERP for growing businesses",
-  applicationName: "Karmify",
-  // Added to an iPhone home screen, it opens full-screen like an app, named "Karmify".
+  applicationName: "Rulify",
+  // Added to an iPhone home screen, it opens full-screen like an app, named "Rulify".
   // (The manifest, app/manifest.ts, does the same for Android and computers.)
-  appleWebApp: { capable: true, title: "Karmify", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Rulify", statusBarStyle: "default" },
 };
 
-// No themeColor here: the colour of the phone's status bar follows Karmify's own
+// No themeColor here: the colour of the phone's status bar follows Rulify's own
 // light/dark switch (not the phone's setting), so it's set by the script below.
 export const viewport: Viewport = {
   width: "device-width",

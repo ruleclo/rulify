@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff" id="app-theme-color">
-  <title>Karmify · Offline</title>
+  <title>Rulify · Offline</title>
   <link rel="icon" href="/icons/icon-192.png">
-  <!-- Same light/dark as the app: Karmify's own switch (saved as "theme"), not the phone's setting. -->
+  <!-- Same light/dark as the app: Rulify's own switch (saved as "theme"), not the phone's setting. -->
   <script>try{if(localStorage.getItem("theme")==="dark"){document.documentElement.classList.add("dark");document.getElementById("app-theme-color").content="#171717"}}catch(e){}</script>
   <style>
-    :root { color-scheme: light; --bg: #f4f4f6; --card: #ffffff; --fg: #18181b; --muted: #71717a; --border: #e4e4e7; --primary: #a5121c; }
-    :root.dark { color-scheme: dark; --bg: #0f0f0f; --card: #1a1a1a; --fg: #fafafa; --muted: #a1a1aa; --border: #2a2a2a; --primary: #ce222d; }
+    :root { color-scheme: light; --bg: #f4f4f6; --card: #ffffff; --fg: #18181b; --muted: #71717a; --border: #e4e4e7; --primary: #111111; --on-primary: #ffffff; }
+    :root.dark { color-scheme: dark; --bg: #0f0f0f; --card: #1a1a1a; --fg: #fafafa; --muted: #a1a1aa; --border: #2a2a2a; --primary: #f2f2f2; --on-primary: #111111; }
     * { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
@@ -22,7 +22,7 @@
     img { width: 56px; height: 56px; border-radius: 14px; }
     h1 { font-size: 20px; margin: 18px 0 6px; letter-spacing: -0.01em; }
     p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
-    button { margin-top: 22px; width: 100%; height: 46px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font: 600 15px inherit; font-family: inherit; cursor: pointer; }
+    button { margin-top: 22px; width: 100%; height: 46px; border: 0; border-radius: 12px; background: var(--primary); color: var(--on-primary); font: 600 15px inherit; font-family: inherit; cursor: pointer; }
     button:active { transform: scale(.98); }
     .hint { margin-top: 14px; font-size: 12px; }
   </style>
@@ -31,7 +31,7 @@
   <main>
     <img src="/icons/icon-192.png" alt="">
     <h1>You're offline</h1>
-    <p>Karmify needs the internet to load orders and stock. Check your Wi-Fi or mobile data.</p>
+    <p>Rulify needs the internet to load orders and stock. Check your Wi-Fi or mobile data.</p>
     <button type="button" onclick="location.reload()">Try again</button>
     <p class="hint">This page reloads on its own when you're back online.</p>
   </main>

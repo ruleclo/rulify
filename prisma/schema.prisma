@@ -439,7 +439,7 @@ model Notification {
   @@index([storeId, createdAt])
 }
 
-/// A phone or computer that gets Karmify alerts as phone notifications
+/// A phone or computer that gets Rulify alerts as phone notifications
 /// (Settings → Phone notifications). One row per browser push subscription.
 model PushDevice {
   id         String   @id @default(uuid())

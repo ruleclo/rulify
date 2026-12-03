@@ -80,11 +80,11 @@ export default function DashboardLayout({
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         {/* Brand */}
-        <Link href={ownerUnlocked ? "/dashboard" : LOCKED_HOME} className="flex items-center gap-2.5 min-w-0 shrink-0" aria-label={ownerUnlocked ? "Karmify dashboard" : "Karmify home"}>
+        <Link href={ownerUnlocked ? "/dashboard" : LOCKED_HOME} className="flex items-center gap-2.5 min-w-0 shrink-0" aria-label={ownerUnlocked ? "Rulify dashboard" : "Rulify home"}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a fixed 36px icon; next/image adds nothing here. */}
           <img src="/icons/logo-72.png" alt="" aria-hidden width={36} height={36} className="w-9 h-9 rounded-[10px] shrink-0 shadow-md shadow-black/20 dark:ring-1 dark:ring-white/10" />
           <span className="hidden sm:inline font-display text-base font-extrabold tracking-tight text-foreground truncate">
-            Karmify
+            Rulify
           </span>
         </Link>
 

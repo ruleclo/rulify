@@ -1,4 +1,4 @@
-// Karmalu Originals sells clothing, so these are the categories a store starts
+// Rule Originals sells clothing, so these are the categories a store starts
 // with. Each has the words that point to it in a product name, used to sort
 // existing products and anything the website adds.
 

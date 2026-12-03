@@ -15,7 +15,7 @@ function clerkFrontendApi() {
 const clerk = clerkFrontendApi();
 
 /**
- * What a Karmify page may load: its own scripts, Clerk's sign-in (with
+ * What a Rulify page may load: its own scripts, Clerk's sign-in (with
  * Cloudflare's bot check), and product photos from any https address.
  * Nothing may frame it. Clerk's list: clerk.com/docs/guides/secure/best-practices/csp-headers
  */

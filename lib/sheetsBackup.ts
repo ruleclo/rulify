@@ -6,7 +6,7 @@ import { countsAsSale, deliveryAddress, isExchangeOrder, DELIVERY_STATUSES, grou
 import { courierStatusLabel } from "@/lib/courier";
 import type { Sale } from "@/lib/types";
 
-// Daily backup to a Google Sheet. Karmify posts the day's orders and the whole
+// Daily backup to a Google Sheet. Rulify posts the day's orders and the whole
 // customer list to a small Apps Script web app inside the Sheet
 // (docs/google-sheets-backup.gs), which writes them to an "Orders" tab (one
 // block of rows per day, replaced if the day is sent again) and a "Customers"

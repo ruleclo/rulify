@@ -6,7 +6,7 @@ import { SHOP_LABELS, setShop, useShop, type Shop } from "@/lib/shop";
 
 const SHOPS: Shop[] = ["all", "originals", "decor"];
 
-/** Switches every page between Karmalu Originals, Living & Decor and both. */
+/** Switches every page between Rule Originals, Living & Decor and both. */
 export function ShopSwitch() {
   const shop = useShop();
   return (

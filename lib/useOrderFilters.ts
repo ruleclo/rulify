@@ -19,7 +19,7 @@ export type OrderFilters = typeof ORDER_FILTER_DEFAULTS;
 const KEYS = Object.keys(ORDER_FILTER_DEFAULTS) as (keyof OrderFilters)[];
 
 // Kept in memory (module state), not in storage: it survives moving between
-// Karmify's pages, which are client-side navigations, and is gone after a
+// Rulify's pages, which are client-side navigations, and is gone after a
 // reload, which starts the table fresh.
 let remembered: { filters: OrderFilters; urlKey: string } | null = null;
 

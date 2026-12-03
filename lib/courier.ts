@@ -65,7 +65,7 @@ export const courierStatusLabel = (slug: string) =>
   slug.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 
 /**
- * The Karmify delivery status a courier status means, or null to leave it alone.
+ * The Rulify delivery status a courier status means, or null to leave it alone.
  * Lost and disposed parcels need a person to decide what happened.
  */
 export function deliveryStatusFor(slug: string): "DELIVERED" | "RETURN_PROCESS" | "RETURNED" | "CANCELLED" | null {
@@ -146,7 +146,7 @@ export type CourierTracking = {
   serviceCharge: number | null;
   serviceChargeStatus: string | null;
   history: { at: string | null; status: string | null; by: string | null; hub: string | null; remarks: string | null }[];
-  /** Messages between us and Upaya about this parcel, newest first as Upaya sends them. `fromUs` is a comment Karmify (or the shop) sent. */
+  /** Messages between us and Upaya about this parcel, newest first as Upaya sends them. `fromUs` is a comment Rulify (or the shop) sent. */
   comments: CourierComment[];
 };
 
@@ -202,7 +202,7 @@ export function commentTimeLabel(iso: string | null | undefined): string | null 
   return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${time}`;
 }
 
-/** When the order's latest comment was made, if Karmify knows. */
+/** When the order's latest comment was made, if Rulify knows. */
 export function latestCommentTime(sale: { courierComment?: string | null; courierCommentBy?: string | null; courierCommentTimes?: string | null }) {
   if (!sale.courierComment) return null;
   const us = sale.courierCommentBy === "You";

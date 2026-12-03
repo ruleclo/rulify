@@ -66,7 +66,7 @@ export function NotificationBell() {
   );
   const unread = notifications.filter(n => !n.isRead).length;
 
-  // Checked every few seconds while Karmify is on screen, and straight away when
+  // Checked every few seconds while Rulify is on screen, and straight away when
   // the tab or phone app comes back into view or the connection returns.
   useEffect(() => {
     const check = () => {

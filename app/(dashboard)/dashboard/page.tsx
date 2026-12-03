@@ -284,7 +284,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4 sm:space-y-5 animate-fade-in">
-      {/* Phones: offer to install Karmify as an app (hidden once installed or dismissed). */}
+      {/* Phones: offer to install Rulify as an app (hidden once installed or dismissed). */}
       <InstallAppCard />
 
       {/* Greeting + quick actions */}

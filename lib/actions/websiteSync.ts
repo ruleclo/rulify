@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 // and its `public.orders` table has RLS locked down to the service role — so
 // we read it over the Supabase REST API with a service-role key, not Prisma.
 // New orders arrive by themselves at /api/website-orders; this catches up on
-// any that were placed while Karmify couldn't be reached.
+// any that were placed while Rulify couldn't be reached.
 const KARMALU_SUPABASE_URL = process.env.KARMALU_SUPABASE_URL;
 const KARMALU_SUPABASE_SERVICE_ROLE_KEY = process.env.KARMALU_SUPABASE_SERVICE_ROLE_KEY;
 

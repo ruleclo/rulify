@@ -3,7 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export const DEFAULT_STORE_PROFILE = {
-  name: "Karmalu Originals",
+  name: "Rule Originals",
   tagline: "",
   address: "",
   phone: "",
@@ -43,7 +43,7 @@ export function useStoreProfile(): StoreProfile {
     if (!raw) return DEFAULT_STORE_PROFILE;
     try {
       const saved = { ...DEFAULT_STORE_PROFILE, ...JSON.parse(raw) } as StoreProfile;
-      // Labels and receipts carry the shop's name, not the app's: an old saved "Karmify"
+      // Labels and receipts carry the shop's name, not the app's: an old saved "Rulify"
       // (or a blank name) falls back to the default.
       if (!saved.name?.trim() || saved.name.trim().toLowerCase() === "karmify") saved.name = DEFAULT_STORE_PROFILE.name;
       return saved;

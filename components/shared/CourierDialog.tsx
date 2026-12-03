@@ -290,7 +290,7 @@ function TrackingView({ sale, onUpdated, focusComment }: { sale: Sale; onUpdated
 /**
  * The conversation with Upaya about one parcel, newest first as on Upaya's
  * dashboard: a box to send a new one, then their team's and the rider's notes,
- * ours on the right. Upaya's tracking gives no times, so times come from what Karmify kept (webhooks and our own sends); older comments have none.
+ * ours on the right. Upaya's tracking gives no times, so times come from what Rulify kept (webhooks and our own sends); older comments have none.
  */
 function CourierComments({ sale, comments, onSent, focus }: {
   sale: Sale; comments: CourierComment[]; onSent: (comment: CourierComment) => void; focus?: boolean;

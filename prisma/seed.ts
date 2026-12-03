@@ -20,7 +20,7 @@ async function main() {
   const store = await prisma.store.upsert({
     where: { ownerId: defaultAdmin.id },
     update: {},
-    create: { name: "Karmify Demo Store", ownerId: defaultAdmin.id },
+    create: { name: "Rulify Demo Store", ownerId: defaultAdmin.id },
   });
   await prisma.user.update({ where: { id: defaultAdmin.id }, data: { storeId: store.id } });
   const storeId = store.id;
@@ -143,11 +143,11 @@ async function main() {
       initialQtySub: 10,
     },
     {
-      name: "Karmify Premium Hoodie",
+      name: "Rulify Premium Hoodie",
       sku: "HOODIE-PRM-003",
       barcode: "8809012345680",
       description: "Ultra-soft cotton blend company branded hoodie, size L.",
-      brand: "Karmify",
+      brand: "Rulify",
       costPrice: 22.0,
       sellingPrice: 45.0,
       minStockLevel: 15,

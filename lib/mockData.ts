@@ -183,11 +183,11 @@ const SEED_PRODUCTS: Product[] = [
   },
   {
     id: "prod-3",
-    name: "Karmify Premium Hoodie",
+    name: "Rulify Premium Hoodie",
     sku: "HOODIE-PRM-003",
     barcode: "8809012345680",
     description: "Ultra-soft cotton blend company branded hoodie, size L.",
-    brand: "Karmify",
+    brand: "Rulify",
     categoryId: "cat-apparel",
     supplierId: "sup-furniture",
     costPrice: 22.0,

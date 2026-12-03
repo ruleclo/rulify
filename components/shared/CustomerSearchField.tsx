@@ -42,7 +42,7 @@ const field = "w-full rounded-lg border border-border/60 bg-background py-2 pl-8
 
 /**
  * Optional customer: type a name, phone or customer ID and pick from the
- * customers in Karmify. A name that matches no one is kept as typed.
+ * customers in Rulify. A name that matches no one is kept as typed.
  */
 export function CustomerSearchField({ label, value, onChange }: {
   label: string;

@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { getCached } from "@/lib/resourceCache";
 
-// Which shop the dashboard shows: Karmalu Originals, Karmalu Living & Decor, or both.
-// Karmify always opens on Originals; a switch lasts until the tab is closed
+// Which shop the dashboard shows: Rule Originals, Rule Living & Decor, or both.
+// Rulify always opens on Originals; a switch lasts until the tab is closed
 // (sessionStorage), so the next visit starts on Originals again. Pages don't filter themselves: useResources
 // applies filterForShop to products, sales, stock and movements for them.
 
@@ -13,7 +13,7 @@ export type ShopName = Exclude<Shop, "all">;
 
 export const SHOP_LABELS: Record<Shop, string> = { all: "All shops", originals: "Originals", decor: "Living & Decor" };
 /** The product "brand" text that puts a product in a shop. */
-export const SHOP_BRAND: Record<ShopName, string> = { originals: "Karmalu Originals", decor: "Karmalu Living & Decor" };
+export const SHOP_BRAND: Record<ShopName, string> = { originals: "Rule Originals", decor: "Rule Living & Decor" };
 
 const STORAGE_KEY = "karmify_shop";
 const listeners = new Set<() => void>();
@@ -49,7 +49,7 @@ export function setShop(shop: Shop) {
   listeners.forEach(listener => listener());
 }
 
-/** A product's shop from its brand text ("Karmalu Originals" → originals); null = not set. */
+/** A product's shop from its brand text ("Rule Originals" → originals); null = not set. */
 export function productShop(brand: string | null | undefined): ShopName | null {
   const b = (brand ?? "").toLowerCase();
   if (b.includes("decor") || b.includes("living")) return "decor";

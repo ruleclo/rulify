@@ -1,8 +1,8 @@
 /**
- * Karmify → Google Sheets daily backup.
+ * Rulify → Google Sheets daily backup.
  *
  * Paste this whole file into the Sheet (Extensions → Apps Script), then follow
- * docs/google-sheets-backup.md. Karmify posts each day's orders and the full
+ * docs/google-sheets-backup.md. Rulify posts each day's orders and the full
  * customer list here:
  *   - "Orders" tab: one row per order. Sending a day again replaces that
  *     day's rows, so nothing is ever duplicated.
@@ -10,7 +10,7 @@
  *   - "Backup log" tab: one line per backup received.
  *
  * The secret lives in Project Settings → Script properties as BACKUP_SECRET
- * and must equal SHEETS_BACKUP_SECRET in Karmify.
+ * and must equal SHEETS_BACKUP_SECRET in Rulify.
  */
 
 function doPost(e) {
