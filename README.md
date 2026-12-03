@@ -16,4 +16,4 @@ npm run dev                  # http://localhost:3001
 
 Don't run `npm run db:seed` on a real database: it adds a demo store and sample products.
 
-Full setup (database, Clerk, first store, website connection, deploy): see `SETUP-ENV.md` in the RULE folder.
+Full setup (database, Clerk, first store, website connection, deploy): see `RULE-SETUP-GUIDE.md` in the RULE folder.
