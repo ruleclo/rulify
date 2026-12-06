@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * timer (that keeps it inside Vercel's free plan), so this is how staff pull in
  * news while the app stays open. Reloading the app does the same.
  */
-export function SyncButton() {
+export function useSync() {
   const [syncing, setSyncing] = useState(false);
 
   async function sync() {
@@ -34,6 +34,11 @@ export function SyncButton() {
     }
   }
 
+  return { syncing, sync };
+}
+
+export function SyncButton() {
+  const { syncing, sync } = useSync();
   return (
     <button
       type="button"

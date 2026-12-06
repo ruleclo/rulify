@@ -30,6 +30,30 @@ const MOVEMENT_TYPES = [
 const BLANK_FORM = { productId: "", type: "STOCK_IN" as MovementType, quantity: 1, notes: "" };
 const BLANK_FORM_JSON = JSON.stringify(BLANK_FORM);
 
+// Ledger filters. Restocks are saved as STOCK_IN with notes starting "Restock",
+// so "Stock in" here means the other stock-ins.
+const isRestock = (m: { type: string; notes?: string | null }) => m.type === "STOCK_IN" && /^restock/i.test(m.notes ?? "");
+const LEDGER_FILTERS = [
+  { value: "all", label: "All", match: () => true },
+  { value: "in", label: "Stock in", match: (m: { type: string; notes?: string | null }) => m.type === "STOCK_IN" && !isRestock(m) },
+  { value: "restock", label: "Restock", match: isRestock },
+  { value: "out", label: "Stock out", match: (m: { type: string }) => m.type === "STOCK_OUT" },
+  { value: "adjust", label: "Adjustments", match: (m: { type: string }) => m.type === "ADJUSTMENT" },
+  { value: "damaged", label: "Damaged", match: (m: { type: string }) => m.type === "DAMAGED" },
+  { value: "returned", label: "Returned", match: (m: { type: string }) => m.type === "RETURNED" },
+  { value: "other", label: "Other", match: (m: { type: string }) => !["STOCK_IN", "STOCK_OUT", "ADJUSTMENT", "DAMAGED", "RETURNED"].includes(m.type) },
+] as const;
+type LedgerFilter = (typeof LEDGER_FILTERS)[number]["value"];
+
+// +1 when the movement added stock, -1 when it took stock away. Every movement
+// names the warehouse stock came into (destWhId) or left (sourceWhId), which
+// also gives adjustments their direction; the type is the fallback.
+function movementSign(m: { type: string; sourceWhId?: string | null; destWhId?: string | null }) {
+  if (m.destWhId && !m.sourceWhId) return 1;
+  if (m.sourceWhId && !m.destWhId) return -1;
+  return m.type === "STOCK_OUT" || m.type === "DAMAGED" ? -1 : 1;
+}
+
 const TYPE_STYLES: Record<string, string> = {
   STOCK_IN: "bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400",
   STOCK_OUT: "bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-400",
@@ -50,6 +74,12 @@ export default function InventoryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useUrlState("q");
   const [lowOnly, setLowOnly] = useState(false);
+  const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("all");
+  const [ledgerLimit, setLedgerLimit] = useState(30);
+  const filteredMovements = useMemo(() => {
+    const match = LEDGER_FILTERS.find(f => f.value === ledgerFilter)?.match ?? (() => true);
+    return movements.filter(m => match(m));
+  }, [movements, ledgerFilter]);
 
   const stockByProduct = useMemo(() => {
     const totals = new Map<string, number>();
@@ -233,6 +263,22 @@ export default function InventoryPage() {
         <div className="p-5 border-b border-border/60">
           <h2 className="font-bold text-base">Stock Movement Ledger</h2>
           <p className="text-[11px] text-muted-foreground mt-0.5">Full audit trail of every stock event recorded in the system</p>
+          <div className="mt-3 flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-0.5" role="group" aria-label="Filter movements">
+            {LEDGER_FILTERS.map(f => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={ledgerFilter === f.value}
+                onClick={() => { setLedgerFilter(f.value); setLedgerLimit(30); }}
+                className={cn(
+                  "shrink-0 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors",
+                  ledgerFilter === f.value ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -250,31 +296,37 @@ export default function InventoryPage() {
               {!loading && movements.length === 0 && (
                 <EmptyState colSpan={5} icon={ArrowLeftRight} title="No stock movements yet" description="Record a stock-in, stock-out, or adjustment and it will appear in this ledger." />
               )}
-              {!loading && movements.slice(0, 30).map(mov => {
+              {!loading && movements.length > 0 && filteredMovements.length === 0 && (
+                <EmptyState colSpan={5} icon={Search} title="No movements of this kind" description="None in the latest 100 movements. Pick another filter." />
+              )}
+              {!loading && filteredMovements.slice(0, ledgerLimit).map(mov => {
                 const prod = productById.get(mov.productId);
                 return (
                   <tr key={mov.id} className="data-row">
                     <td className="px-5 py-3.5 hidden sm:table-cell">
                       <span className={cn("text-[11px] font-bold uppercase px-2.5 py-1 rounded-lg", TYPE_STYLES[mov.type] ?? "bg-muted text-muted-foreground")}>
-                        {mov.type.replace("_", " ")}
+                        {isRestock(mov) ? "Restock" : mov.type.replace("_", " ")}
                       </span>
                     </td>
                     <td className="px-3.5 sm:px-4 py-3.5">
                       {/* Phones: the type here, its column is hidden */}
                       <span className={cn("mb-1 inline-block text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md sm:hidden", TYPE_STYLES[mov.type] ?? "bg-muted text-muted-foreground")}>
-                        {mov.type.replace("_", " ")}
+                        {isRestock(mov) ? "Restock" : mov.type.replace("_", " ")}
                       </span>
                       <p className="text-xs font-semibold">{prod?.name ?? "—"}</p>
                       <p className="text-[11px] text-muted-foreground font-mono">{prod?.sku}</p>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <span className="font-bold text-sm">{mov.quantity}</span>
+                      <span className={cn("font-bold text-sm tabular-nums whitespace-nowrap", movementSign(mov) > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
+                        {movementSign(mov) > 0 ? "+" : "−"}{mov.quantity}
+                      </span>
                     </td>
                     <td className="px-4 py-3.5 hidden lg:table-cell">
-                      <p className="text-[11px] text-muted-foreground max-w-[200px] truncate">{mov.notes ?? "—"}</p>
+                      <p className="text-[11px] text-muted-foreground min-w-[240px] whitespace-normal break-words">{mov.notes ?? "—"}</p>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <p className="text-[11px] text-muted-foreground">{new Date(mov.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short" })}</p>
+                      <p className="text-[11px] text-muted-foreground whitespace-nowrap">{new Date(mov.createdAt).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" })}</p>
+                      <p className="text-[11px] text-muted-foreground/80 whitespace-nowrap">{new Date(mov.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</p>
                     </td>
                   </tr>
                 );
@@ -282,6 +334,13 @@ export default function InventoryPage() {
             </tbody>
           </table>
         </div>
+        {!loading && filteredMovements.length > ledgerLimit && (
+          <div className="p-3 border-t border-border/40 text-center">
+            <button type="button" onClick={() => setLedgerLimit(n => n + 30)} className="text-xs font-semibold text-primary hover:underline">
+              Show more ({filteredMovements.length - ledgerLimit} left)
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Stock Movement Modal */}
