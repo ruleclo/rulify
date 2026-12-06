@@ -102,15 +102,18 @@ export const PAYMENT_STYLES: Record<string, string> = {
  * the till, QR) or once a COD order is paid. Website imports don't record a COD
  * amount, so their total is what's due.
  */
-export const codToCollect = (sale: { paymentMethod: string; paymentStatus?: string | null; codAmount: number; totalAmount: number }) =>
-  sale.paymentMethod !== "COD" || sale.paymentStatus === "PAID" ? 0 : sale.codAmount || sale.totalAmount;
+export const codToCollect = (sale: { paymentMethod: string; paymentStatus?: string | null; codAmount: number; totalAmount: number; source: string | null }) =>
+  sale.paymentMethod !== "COD" || sale.paymentStatus === "PAID" ? 0 : codAmountOf(sale);
 
 /**
  * The cash-on-delivery amount of a COD order, collected or not (so a paid one
  * still shows what was collected). Same fallback as codToCollect: website
  * imports don't record one, so their total is the amount.
  */
-export const codAmountOf = (sale: { codAmount: number; totalAmount: number }) => sale.codAmount || sale.totalAmount;
+// Only website imports fall back to the total: a 0 typed on any other order is a real 0.
+export function codAmountOf(sale: { codAmount: number; totalAmount: number; source: string | null }): number {
+  return sale.codAmount || (sale.source === "website" ? sale.totalAmount : 0);
+}
 
 const SITE_NAMES: Record<string, string> = { instagram: "Instagram", ig: "Instagram", facebook: "Facebook", fb: "Facebook", meta: "Meta", tiktok: "TikTok", google: "Google", youtube: "YouTube", whatsapp: "WhatsApp" };
 const PAID = /^(paid|cpc|ppc|ads?|paid[_ -]?social|sponsored)$/i;

@@ -23,6 +23,7 @@ export interface ReceiptSale {
   deliveryAmount: number;
   codAmount: number;
   totalAmount: number;
+  source: string | null;
   items: { id: string; quantity: number; unitPrice: number; variant?: string | null; product: { name: string } }[];
 }
 
@@ -61,7 +62,7 @@ function paymentLabel(sale: ReceiptSale) {
 export function SaleReceipt({ sale, store }: { sale: ReceiptSale; store: StoreProfile }) {
   const grand = sale.totalAmount + sale.deliveryAmount;
   const advance = sale.paymentStatus === "PARTIAL" ? Math.max(0, grand - sale.codAmount) : 0;
-  const collect = sale.paymentStatus === "PAID" ? 0 : sale.paymentMethod === "COD" ? sale.codAmount || grand : 0;
+  const collect = sale.paymentStatus === "PAID" ? 0 : sale.paymentMethod === "COD" ? sale.codAmount || (sale.source === "website" ? grand : 0) : 0;
   const row = "flex justify-between gap-3";
 
   return (

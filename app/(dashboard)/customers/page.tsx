@@ -161,6 +161,19 @@ function matchesSource(sale: Sale, source: string) {
   return channelOf(sale) === "store";
 }
 
+type OrderType = "delivery" | "walkin" | "yango";
+const ORDER_TYPES: { value: OrderType; label: string }[] = [
+  { value: "delivery", label: "Delivery" },
+  { value: "walkin", label: "Walk-in" },
+  { value: "yango", label: "Yango" },
+];
+/** What kind of order it is now, read the same way the POS saves it. */
+function orderTypeOf(sale: Sale): OrderType {
+  if (sale.deliveryVia === "yango") return "yango";
+  if (sale.source !== "website" && !sale.customerAddress?.trim() && !((sale.deliveryAmount ?? 0) > 0)) return "walkin";
+  return "delivery";
+}
+
 const BLANK_EDIT = { customerName: "", customerPhone: "", customerAltPhone: "", customerAddress: "", codAmount: "", deliveryAmount: "", deliveryStatus: "IN_PROCESS" };
 
 function startOfDay(d: Date) {
@@ -313,6 +326,7 @@ export default function CustomersPage() {
   const [packingOpen, setPackingOpen] = useState(false);
   const [editHub, setEditHub] = useState<CourierArea | null>(null);
   const [editService, setEditService] = useState<number>(3);
+  const [editType, setEditType] = useState<OrderType>("delivery");
   const [trashOpen, setTrashOpen] = useState(false);
   // Receipts to print: one order's (row button) or the ticked ones (bulk).
   const [receiptSales, setReceiptSales] = useState<Sale[]>([]);
@@ -618,6 +632,7 @@ export default function CustomersPage() {
     setEditing(sale);
     setEditHub(hubOf(sale));
     setEditService(serviceOf(sale));
+    setEditType(orderTypeOf(sale));
     setEditForm(next);
     setInitialEdit(next);
     setEditLines(linesFromSale(sale));
@@ -665,6 +680,10 @@ export default function CustomersPage() {
       toast.error("Enter a customer name or phone number.");
       return;
     }
+    if (editType === "delivery" && orderTypeOf(editing) !== "delivery" && !editForm.customerAddress.trim()) {
+      toast.error("Enter the delivery address.");
+      return;
+    }
     if (itemsChanged && editing.kind !== "pr" && (parseFloat(editDiscount) || 0) > linesGoods(editLines)) {
       toast.error("The discount is more than the items are worth.");
       return;
@@ -695,6 +714,7 @@ export default function CustomersPage() {
         ...(editForm.codAmount !== initialEdit.codAmount && { codAmount: parseFloat(editForm.codAmount) || 0 }),
         ...(editForm.deliveryAmount !== initialEdit.deliveryAmount && { deliveryAmount: parseFloat(editForm.deliveryAmount) || 0 }),
         deliveryStatus: editForm.deliveryStatus as DeliveryStatus,
+        ...(editType !== orderTypeOf(editing) && { orderType: editType }),
         ...(editService !== serviceOf(editing) && { courierServiceId: editService }),
         ...(hubChanged(editing, editHub) && { courierArea: editHub ? { areaId: editHub.areaId, locationId: editHub.locationId, title: editHub.title } : null }),
       }),
@@ -1385,7 +1405,7 @@ export default function CustomersPage() {
         description={editing?.invoiceNumber}
         size="lg"
         busy={saving}
-        dirty={itemsChanged || JSON.stringify(editForm) !== JSON.stringify(initialEdit) || (editing !== null && (hubChanged(editing, editHub) || editService !== serviceOf(editing)))}
+        dirty={itemsChanged || JSON.stringify(editForm) !== JSON.stringify(initialEdit) || (editing !== null && (hubChanged(editing, editHub) || editService !== serviceOf(editing) || editType !== orderTypeOf(editing)))}
         footer={
           <>
             <Button variant="secondary" onClick={() => setShowEdit(false)} disabled={saving} className="flex-1">Cancel</Button>
@@ -1394,6 +1414,37 @@ export default function CustomersPage() {
         }
       >
         <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {editing && editing.kind !== "pr" && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <span className="text-xs font-semibold text-muted-foreground">Order type</span>
+              <div role="radiogroup" aria-label="Order type" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted">
+                {ORDER_TYPES.map(option => {
+                  const locked = option.value !== "delivery" && Boolean(editing.courierTrackingCode);
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={editType === option.value}
+                      disabled={locked}
+                      title={locked ? "Booked with Upaya, so it stays a delivery" : undefined}
+                      onClick={() => setEditType(option.value)}
+                      className={cn("px-2 py-1.5 text-xs font-semibold rounded-lg transition-all disabled:opacity-40", editType === option.value ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {editType !== orderTypeOf(editing) && (
+                <p className="text-[12px] text-muted-foreground">
+                  {editType === "delivery"
+                    ? "Becomes a delivery: add the address, delivery charge and COD below."
+                    : `Becomes ${editType === "yango" ? "a Yango order" : "a walk-in"}: paid and handed over, with no delivery charge or COD.`}
+                </p>
+              )}
+            </div>
+          )}
           <div className="space-y-1.5 sm:col-span-2">
             <label htmlFor="edit-name" className="text-xs font-semibold text-muted-foreground">Customer name</label>
             <input id="edit-name" data-autofocus value={editForm.customerName} onChange={setField("customerName")} className={fieldClass} />
@@ -1414,7 +1465,7 @@ export default function CustomersPage() {
             <label htmlFor="edit-address" className="text-xs font-semibold text-muted-foreground">Address</label>
             <input id="edit-address" value={editForm.customerAddress} onChange={setField("customerAddress")} className={fieldClass} />
           </div>
-          {editing && (editing.source === "website" || editing.customerAddress || editing.courierLocationId) && !editing.deliveryVia && (
+          {editing && (editing.source === "website" || editForm.customerAddress.trim() || editing.courierLocationId) && editType === "delivery" && (
             <div className="sm:col-span-2">
               <HubEditField
                 sale={editing} value={editHub} onChange={setEditHub} service={editService} onServiceChange={setEditService} address={editForm.customerAddress} labelClass="text-xs font-semibold text-muted-foreground"
@@ -1424,7 +1475,7 @@ export default function CustomersPage() {
           )}
           <div className="space-y-1.5">
             <label htmlFor="edit-cod" className="text-xs font-semibold text-muted-foreground">COD amount (Rs.)</label>
-            <input id="edit-cod" type="number" inputMode="decimal" min={0} step="0.01" value={editForm.codAmount} onChange={setField("codAmount")} className={fieldClass} />
+            <input id="edit-cod" disabled={editType !== "delivery"} type="number" inputMode="decimal" min={0} step="0.01" value={editForm.codAmount} onChange={setField("codAmount")} className={fieldClass} />
             {editing && editing.kind !== "pr" && (editing.paymentMethod !== "COD" || editing.paymentStatus === "PAID") && (
               <p className="text-[12px] text-muted-foreground">
                 {editing.paymentMethod === "QR" ? "Paid by QR" : editing.paymentMethod === "CASH" ? "Paid at the till" : "Fully paid"}, so 0 to collect. Type an amount if the rider still has to collect something: the order becomes {editing.paymentMethod === "COD" ? "unpaid" : "part paid, cash on delivery"}.
@@ -1434,7 +1485,7 @@ export default function CustomersPage() {
           </div>
           <div className="space-y-1.5">
             <label htmlFor="edit-delivery" className="text-xs font-semibold text-muted-foreground">Delivery amount (Rs.)</label>
-            <input id="edit-delivery" type="number" inputMode="decimal" min={0} step="0.01" value={editForm.deliveryAmount} onChange={e => changeDelivery(e.target.value)} className={fieldClass} />
+            <input id="edit-delivery" disabled={editType !== "delivery"} type="number" inputMode="decimal" min={0} step="0.01" value={editForm.deliveryAmount} onChange={e => changeDelivery(e.target.value)} className={fieldClass} />
           </div>
           {editing && (
             <div className="space-y-2 sm:col-span-2">

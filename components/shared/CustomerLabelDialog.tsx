@@ -46,6 +46,7 @@ export interface LabelOrder {
   paymentStatus?: string | null;
   codAmount: number;
   totalAmount: number;
+  source: string | null;
   items: { id: string; quantity: number; variant?: string | null; product: { name: string } }[];
 }
 

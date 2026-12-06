@@ -13,7 +13,6 @@ import { Pulse } from "@/components/shared/Pulse";
 import { mutate } from "@/lib/mutate";
 import { phonesIn, spacedPhone } from "@/lib/noteDetails";
 import { timeAgo } from "@/lib/notifications";
-import { fetchResource } from "@/lib/resourceCache";
 import { resources } from "@/lib/resources";
 import { useResources } from "@/lib/useResources";
 import type { Note } from "@/lib/types";
@@ -40,7 +39,6 @@ function writeDraft(text: string) {
 }
 
 /** Notes are shared, so the page checks for ones added on other phones while it's open. */
-const POLL_MS = 30_000;
 /** An open jotting older than this is flagged, so a rush order isn't forgotten. */
 const WAITING_MS = 24 * 60 * 60_000;
 const isWaiting = (note: View) => !note.done && !note.pinned && Date.now() - new Date(note.createdAt).getTime() > WAITING_MS;
@@ -85,15 +83,6 @@ export default function NotesPage() {
   }, [wantsNew]);
   // A draft kept from last time: size the box to it.
   useEffect(() => autoGrow(boxRef.current), [storedDraft]);
-
-  // Pick up notes written on other phones while this page stays open.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      void fetchResource(resources.notes.key, resources.notes.fetcher, { force: true }).catch(() => {});
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, []);
 
   const [tab, setTab] = useState<Tab>("open");
   const [query, setQuery] = useState("");

@@ -257,7 +257,7 @@ export async function bookSaleWithUpaya(saleId: string, service?: number) {
       where: { id: saleId, storeId: tenant.storeId },
       select: {
         customerName: true, customerPhone: true, customerAltPhone: true, customerAddress: true, courierAreaId: true, courierServiceId: true, notes: true, deliveryVia: true,
-        paymentMethod: true, paymentStatus: true, codAmount: true, totalAmount: true, discount: true, brand: true, exchange: true,
+        paymentMethod: true, paymentStatus: true, codAmount: true, totalAmount: true, source: true, discount: true, brand: true, exchange: true,
         items: { select: { quantity: true, unitPrice: true, variant: true, product: { select: { name: true } } } },
       },
     });

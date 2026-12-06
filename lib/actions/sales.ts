@@ -498,9 +498,11 @@ export async function updateSaleDetails(saleId: string, data: {
   courierArea?: { areaId: number; locationId: number; title: string } | null;
   /** Upaya door to door (3) or door to branch (9). Not changeable once booked. */
   courierServiceId?: number;
+  /** Change what kind of order it is: a delivery, a walk-in at the studio, or sent with Yango. */
+  orderType?: "delivery" | "walkin" | "yango";
 }) {
   return guarded("Could not save this order.", async () => {
-    const area = data.courierArea;
+    let area = data.courierArea;
     if (area && (!Number.isInteger(area.areaId) || area.areaId <= 0 || !Number.isInteger(area.locationId) || area.locationId <= 0)) {
       throw new UserError("Choose the Upaya hub location again.");
     }
@@ -518,6 +520,7 @@ export async function updateSaleDetails(saleId: string, data: {
       select: {
         id: true, invoiceNumber: true, warehouseId: true, kind: true, discount: true, totalAmount: true,
         paymentMethod: true, deliveryStatus: true, paymentStatus: true, courierTrackingCode: true,
+        codAmount: true, source: true, customerAddress: true,
         customerId: true, customerName: true, customerPhone: true, customerEmail: true,
       },
     });
@@ -525,6 +528,40 @@ export async function updateSaleDetails(saleId: string, data: {
     if (data.courierServiceId !== undefined && !isCourierService(data.courierServiceId)) throw new UserError("Choose door to door or door to branch.");
     if ((data.courierArea !== undefined || data.courierServiceId !== undefined) && current.courierTrackingCode) {
       throw new UserError("This order is already booked with Upaya, which keeps the hub it was booked with.");
+    }
+
+    // A new order type: the money and delivery details follow it, as in the POS.
+    let typePaid = false;
+    if (data.orderType) {
+      if (!["delivery", "walkin", "yango"].includes(data.orderType)) throw new UserError("Unknown order type.");
+      if (current.kind === "pr") throw new UserError("A PR order keeps its type.");
+      if (data.orderType !== "delivery" && current.courierTrackingCode) {
+        throw new UserError("This order is booked with Upaya, so it stays a delivery. Cancel the Upaya booking first.");
+      }
+      if (data.orderType === "delivery") {
+        const address = data.customerAddress ?? current.customerAddress ?? "";
+        if (!address.trim()) throw new UserError("Enter the delivery address.");
+        data = {
+          ...data,
+          deliveryVia: null,
+          // Cash is for walk-ins; already paid becomes paid (QR), unless a COD amount is typed.
+          ...(current.paymentMethod === PaymentMethod.CASH && !(data.codAmount && data.codAmount > 0) && { paymentMethod: PaymentMethod.QR }),
+        };
+      } else {
+        // Walk-in or Yango: paid at the studio and handed over, nothing to collect.
+        typePaid = true;
+        area = null;
+        data = {
+          ...data,
+          deliveryVia: data.orderType === "yango" ? "yango" : null,
+          ...(data.orderType === "walkin" && { customerAddress: "" }),
+          deliveryAmount: 0,
+          codAmount: 0,
+          courierArea: null,
+          paymentMethod: current.paymentMethod === PaymentMethod.QR ? PaymentMethod.QR : PaymentMethod.CASH,
+          deliveryStatus: DeliveryStatus.DELIVERED,
+        };
+      }
     }
 
     // Cash on delivery is only collected at the door, so when delivery status
@@ -536,8 +573,10 @@ export async function updateSaleDetails(saleId: string, data: {
     if (switchedToCod) data = { ...data, paymentMethod: PaymentMethod.COD };
     const method = data.paymentMethod ?? current.paymentMethod;
     const deliveryChanged = data.deliveryStatus !== undefined && data.deliveryStatus !== current.deliveryStatus;
+    // A COD of 0 (paid before delivery) stays paid when the delivery status changes.
+    const nothingToCollect = (data.codAmount ?? current.codAmount) === 0 && current.source !== "website";
     const byStatus: PaymentStatus | undefined = deliveryChanged && method === PaymentMethod.COD
-      ? (data.deliveryStatus === DeliveryStatus.DELIVERED ? PaymentStatus.PAID : PaymentStatus.UNPAID)
+      ? (data.deliveryStatus === DeliveryStatus.DELIVERED ? PaymentStatus.PAID : nothingToCollect ? undefined : PaymentStatus.UNPAID)
       : undefined;
     // COD changed by hand: 0 means the customer has paid (nothing left to collect);
     // an amount again on an order not yet delivered means it's still owed.
@@ -553,7 +592,7 @@ export async function updateSaleDetails(saleId: string, data: {
             ? PaymentStatus.UNPAID
             : undefined;
     // Marked Delivered in the same save: the rider has collected it.
-    const paymentStatus = byStatus === PaymentStatus.PAID ? byStatus : byCod ?? byStatus;
+    const paymentStatus = typePaid ? PaymentStatus.PAID : byStatus === PaymentStatus.PAID ? byStatus : byCod ?? byStatus;
 
     const itemNote = await db.$transaction(async (tx) => {
       const customerId = await customerAfterEdit(tx, tenant.storeId, current, data);

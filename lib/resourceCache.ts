@@ -16,7 +16,9 @@ const listeners = new Set<() => void>();
 let version = 0;
 let owner: string | null = null;
 
-export const DEFAULT_TTL_MS = 30_000;
+// Long, so moving between pages or back into the app doesn't hit the server;
+// saves and the Sync button refresh straight away. Keeps Vercel's free plan.
+export const DEFAULT_TTL_MS = 15 * 60_000;
 
 function publish() {
   version += 1;
@@ -76,6 +78,22 @@ export function fetchResource<T>(
 
   store.set(key, { data: entry?.data, fetchedAt: entry?.fetchedAt ?? 0, inFlight: request });
   return request;
+}
+
+const syncListeners = new Set<() => Promise<unknown>>();
+
+/** Pages on screen register here so the Sync button can reload them. */
+export function onSyncRequest(listener: () => Promise<unknown>) {
+  syncListeners.add(listener);
+  return () => {
+    syncListeners.delete(listener);
+  };
+}
+
+/** Everything goes stale and whatever is on screen reloads now (the Sync button). */
+export function requestSync() {
+  invalidateAll();
+  return Promise.all([...syncListeners].map(listener => listener().catch(() => {})));
 }
 
 /** Mark everything stale so each resource refetches on its next read. */

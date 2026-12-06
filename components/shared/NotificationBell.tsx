@@ -8,7 +8,7 @@ import {
 import { toast } from "sonner";
 import { clearReadNotifications, markAllNotificationsRead, setNotificationsRead } from "@/app/actions";
 import { Popover } from "@/components/shared/Popover";
-import { fetchResource } from "@/lib/resourceCache";
+import { fetchResource, onSyncRequest } from "@/lib/resourceCache";
 import { resources } from "@/lib/resources";
 import { useResources } from "@/lib/useResources";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,6 @@ import {
   dayLabel, NOTIFICATION_CATEGORIES, notificationCategory, notificationLink, timeAgo, type NotificationCategory,
 } from "@/lib/notifications";
 
-const POLL_MS = 10_000;
 const LONG_MESSAGE = 140;
 
 type Filter = "all" | "unread" | NotificationCategory;
@@ -66,22 +65,11 @@ export function NotificationBell() {
   );
   const unread = notifications.filter(n => !n.isRead).length;
 
-  // Checked every few seconds while Rulify is on screen, and straight away when
-  // the tab or phone app comes back into view or the connection returns.
+  // Checked once when Rulify opens or reloads; after that only the Sync button
+  // (no timer, to stay inside Vercel's free plan). Phone push stays instant.
   useEffect(() => {
-    const check = () => {
-      if (document.visibilityState === "visible") void refreshNotifications(true);
-    };
-    const timer = setInterval(check, POLL_MS);
-    document.addEventListener("visibilitychange", check);
-    window.addEventListener("focus", check);
-    window.addEventListener("online", check);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", check);
-      window.removeEventListener("focus", check);
-      window.removeEventListener("online", check);
-    };
+    void refreshNotifications(true);
+    return onSyncRequest(() => refreshNotifications(true));
   }, []);
 
   // A short ring when something new arrives (not on the first load).

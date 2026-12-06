@@ -265,6 +265,6 @@ export function valleyOf(
  * nothing; otherwise what's left to pay. Website imports don't record a COD
  * amount, and their total already includes delivery.
  */
-export function courierCodAmount(sale: { paymentMethod: string; paymentStatus: string; codAmount: number; totalAmount: number }) {
+export function courierCodAmount(sale: { paymentMethod: string; paymentStatus: string; codAmount: number; totalAmount: number; source: string | null }) {
   return codToCollect(sale);
 }

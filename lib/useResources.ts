@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { ResourceLoadError } from "@/lib/resourceBatch";
 import { filterForShop, useShop } from "@/lib/shop";
 import {
-  fetchResource, getCached, getCacheVersion, getServerCacheVersion, invalidateAll, subscribeToCache,
+  fetchResource, getCached, getCacheVersion, getServerCacheVersion, invalidateAll, onSyncRequest, subscribeToCache,
 } from "@/lib/resourceCache";
 
 /**
@@ -102,7 +102,9 @@ export function useResources<R extends Defs>(defs: R) {
     }
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("online", onOnline);
+    const stopSync = onSyncRequest(() => load(true, true));
     return () => {
+      stopSync();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("online", onOnline);
     };

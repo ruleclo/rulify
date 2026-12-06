@@ -6,8 +6,7 @@ import { refreshCourierShipments } from "@/app/actions";
 // Shared across pages, so moving between Orders and a customer's page doesn't
 // ask Upaya again straight away.
 let lastRun = 0;
-const MIN_GAP_MS = 60 * 1000;
-const INTERVAL_MS = 3 * 60 * 1000;
+const MIN_GAP_MS = 15 * 60 * 1000;
 
 /**
  * Keeps Upaya statuses on screen current without opening each order's
@@ -35,13 +34,10 @@ export function useCourierAutoRefresh(active: boolean, onUpdated: () => void) {
       if (!stopped && result?.ok && result.data.updated > 0) onUpdatedRef.current();
     }
 
+    // Once when the page opens (at most every 15 min); the Sync button does the rest.
     void run();
-    const timer = setInterval(run, INTERVAL_MS);
-    document.addEventListener("visibilitychange", run);
     return () => {
       stopped = true;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", run);
     };
   }, [active]);
 }
