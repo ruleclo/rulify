@@ -1,5 +1,6 @@
 "use client";
 
+import { paymentPartsLabel } from "@/lib/payments";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -243,7 +244,7 @@ function CodAmount({ sale }: { sale: Sale }) {
   if (sale.paymentMethod === "COD") return <span className="font-bold text-xs">{formatNPR(codToCollect(sale))}</span>;
   // PR orders are given free: nothing was paid.
   if (sale.kind === "pr" || !(sale.totalAmount > 0)) return <span className="text-xs text-muted-foreground">—</span>;
-  const method = sale.paymentMethod === "QR" ? "QR" : "Cash";
+  const method = paymentPartsLabel(sale.payments) ?? (sale.paymentMethod === "QR" ? "QR" : "Cash");
   const paid = sale.paymentStatus === "PAID";
   return (
     <span title={`${paid ? "Paid" : "To be paid"} by ${method}: nothing for the rider to collect`}>

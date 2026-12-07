@@ -1,5 +1,6 @@
 "use client";
 
+import { paymentPartsLabel } from "@/lib/payments";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Printer, Receipt } from "lucide-react";
@@ -18,6 +19,8 @@ export interface ReceiptSale {
   customerAddress?: string | null;
   customer?: { code: string } | null;
   paymentMethod: "COD" | "QR" | "CASH";
+  /** Walk-ins: cash / mobile banking / eSewa, possibly split (lib/payments.ts). */
+  payments?: unknown;
   paymentStatus: "UNPAID" | "PARTIAL" | "PAID";
   discount: number;
   deliveryAmount: number;
@@ -52,6 +55,8 @@ function readSavedPaper(): Paper {
 function paymentLabel(sale: ReceiptSale) {
   const grand = sale.totalAmount + sale.deliveryAmount;
   if (sale.paymentStatus === "PARTIAL") return "Partially paid";
+  const parts = paymentPartsLabel(sale.payments);
+  if (parts && sale.paymentMethod !== "COD") return `${parts} (paid)`;
   if (sale.paymentMethod === "CASH") return "Cash (paid)";
   if (sale.paymentStatus === "PAID" && sale.paymentMethod === "QR") return sale.customerAddress ? "Fully paid" : "QR (paid)";
   if (sale.paymentStatus === "PAID") return sale.customerAddress && sale.codAmount > 0 ? "Cash on Delivery (collected)" : "Cash (paid)";

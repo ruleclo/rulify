@@ -291,6 +291,7 @@ model Sale {
   totalAmount         Float
   paymentStatus       PaymentStatus  @default(PAID)
   paymentMethod       PaymentMethod  @default(COD)
+  payments            Json? // Walk-ins: how it was paid, [{via: "cash" | "mobile_banking" | "esewa", amount}], e.g. a split of cash + eSewa (lib/payments.ts). Null = all by paymentMethod
   deliveryStatus      DeliveryStatus @default(IN_PROCESS)
   source              String         @default("pos") // "pos" | "website"
   externalOrderId     String? // website orders.order_id (e.g. "RULE-20260714-0001"), used to dedupe repeat syncs

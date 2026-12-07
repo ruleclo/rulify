@@ -25,6 +25,7 @@ import { useResources } from "@/lib/useResources";
 import { resources } from "@/lib/resources";
 import { fetchResource } from "@/lib/resourceCache";
 import { mutate } from "@/lib/mutate";
+import { PAY_VIA_LABEL, ONLINE_VIAS, paymentPartsLabel, type OnlineVia, type PaymentPart } from "@/lib/payments";
 import { countsAsSale, deliveryAddress, isExchangeOrder, findCustomerMatches, itemOptions, itemOptionsText, PAYMENT_STYLES, type CustomerMatch } from "@/lib/orders";
 import { altPhoneProblem, nameProblem, normalizePhone, parseCustomerCode, phoneProblem } from "@/lib/customerIdentity";
 import { useStoreProfile } from "@/lib/storeProfile";
@@ -167,7 +168,11 @@ export default function SalesPage() {
   // A final total staff typed in, kept with the full total it was typed against so
   // it lapses by itself when the cart or the delivery charge changes.
   const [totalOverride, setTotalOverride] = useState<{ value: string; base: number } | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "QR">("CASH");
+  // Walk-in: all cash, all online, or a split of cash + online. Online is mobile banking or eSewa.
+  const [walkInPay, setWalkInPay] = useState<"cash" | "online" | "split">("cash");
+  const [onlineVia, setOnlineVia] = useState<OnlineVia>("mobile_banking");
+  const [splitCash, setSplitCash] = useState("");
+  const [splitOnline, setSplitOnline] = useState("");
   // Delivery orders: nothing paid yet, an advance paid, or paid in full.
   const [deliveryPay, setDeliveryPay] = useState<"cod" | "partial" | "paid">("cod");
   const [advance, setAdvance] = useState("");
@@ -598,7 +603,20 @@ export default function SalesPage() {
   const totalCut = fullTotal - grandTotal;
   // QR orders are paid up front, so the rider collects nothing.
   // Walk-in picks Cash or QR; a paid-in-full delivery is recorded like a QR prepayment (nothing to collect).
+  // Split: cash typed, online defaults to the rest of the total.
+  const splitCashAmt = Math.max(0, parseFloat(splitCash) || 0);
+  const splitOnlineTyped = parseFloat(splitOnline);
+  const splitOnlineAmt = Number.isFinite(splitOnlineTyped) && splitOnlineTyped >= 0 ? splitOnlineTyped : Math.max(0, grandTotal - splitCashAmt);
+  const paymentMethod: "CASH" | "QR" = walkInPay === "cash" ? "CASH" : walkInPay === "online" ? "QR" : splitCashAmt >= splitOnlineAmt ? "CASH" : "QR";
   const method: "COD" | "QR" | "CASH" = walkIn ? paymentMethod : deliveryPay === "paid" ? "QR" : "COD";
+  /** What the till took, by way of paying, adding up to the recorded total `due` (change comes off the cash). */
+  const walkInPayments = (due: number): PaymentPart[] => {
+    const online = walkInPay === "split" ? Math.min(splitOnlineAmt, due) : walkInPay === "online" ? due : 0;
+    const parts: PaymentPart[] = [];
+    if (due - online > 0) parts.push({ via: "cash", amount: Math.round((due - online) * 100) / 100 });
+    if (online > 0) parts.push({ via: onlineVia, amount: Math.round(online * 100) / 100 });
+    return parts;
+  };
   const advancePaid = !pr && deliveryPay === "partial" ? Math.max(0, parseFloat(advance) || 0) : 0;
   const codAmount = walkIn || pr || method === "QR"
     ? "0"
@@ -607,7 +625,7 @@ export default function SalesPage() {
       : codOverride ?? grandTotal.toFixed(2);
   // Walk-in: what the customer actually handed over (cash or QR). Less than the
   // total means the rest was let go, so it's recorded as a discount.
-  const cashGiven = parseFloat(cashReceived);
+  const cashGiven = walkInPay === "split" ? (splitCash.trim() || splitOnline.trim() ? splitCashAmt + splitOnlineAmt : NaN) : parseFloat(cashReceived);
   const received = walkIn && Number.isFinite(cashGiven) && cashGiven >= 0 ? cashGiven : null;
   const shortDiscount = received !== null && received < grandTotal ? grandTotal - received : 0;
   const amountDue = pr ? 0 : grandTotal - shortDiscount;
@@ -638,7 +656,10 @@ export default function SalesPage() {
     setDeliveryAmount(0);
     setCodOverride(null);
     setTotalOverride(null);
-    setPaymentMethod("CASH");
+    setWalkInPay("cash");
+    setOnlineVia("mobile_banking");
+    setSplitCash("");
+    setSplitOnline("");
     setHub(null);
     setHubRate(null);
     setCourierService(DOOR_TO_DOOR);
@@ -674,7 +695,7 @@ export default function SalesPage() {
     // Set straight, not looked up again, so the delivery charge stays as saved.
     if (sale.courierArea) setHub({ ...sale.courierArea, hub: null });
     setCourierService(BATCH_COURIER_SERVICES.some(sv => sv.id === sale.courierServiceId) ? (sale.courierServiceId as number) : DOOR_TO_DOOR);
-    if (f.mode === "walkin") setPaymentMethod(sale.paymentMethod === "QR" ? "QR" : "CASH");
+    if (f.mode === "walkin") setWalkInPay(sale.paymentMethod === "QR" ? "online" : "cash");
     if (f.mode === "delivery") {
       if (sale.paymentMethod === "QR") setDeliveryPay("paid");
       else if (sale.partial && f.advance > 0) {
@@ -783,6 +804,7 @@ export default function SalesPage() {
       codAmount: walkIn || pr ? 0 : cod,
       totalAmount: total - totalCut - shortDiscount,
       paymentMethod: method,
+      payments: walkIn && !pr ? walkInPayments(total - totalCut - shortDiscount) : null,
       walkIn,
       partial: !walkIn && !pr && deliveryPay === "partial",
       courierArea: sending && hub ? { areaId: hub.areaId, locationId: hub.locationId, title: hub.title } : null,
@@ -1345,10 +1367,31 @@ export default function SalesPage() {
               {!pr && (<>
               <p className="pt-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Payment</p>
               <div className={cn("grid gap-2", walkIn ? "grid-cols-1" : "grid-cols-2")}>
-                {walkIn && (
+                {walkIn && walkInPay === "split" && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground">Cash</span>
+                      <span className="relative block">
+                        <Banknote size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input type="number" inputMode="decimal" min={0} step="0.01" value={splitCash} onChange={e => setSplitCash(e.target.value)} placeholder="0" className={smallField} />
+                      </span>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground">{PAY_VIA_LABEL[onlineVia]}</span>
+                      <span className="relative block">
+                        <QrCode size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                        <input type="number" inputMode="decimal" min={0} step="0.01" value={splitOnline} onChange={e => setSplitOnline(e.target.value)} placeholder={Math.max(0, grandTotal - splitCashAmt).toFixed(0)} className={smallField} />
+                      </span>
+                    </label>
+                    <p className="col-span-2 text-[11px] text-muted-foreground">
+                      {formatNPR(splitCashAmt)} cash + {formatNPR(splitOnlineAmt)} {PAY_VIA_LABEL[onlineVia]} = {formatNPR(splitCashAmt + splitOnlineAmt)} of {formatNPR(grandTotal)}{splitCashAmt + splitOnlineAmt < grandTotal ? " (less = discount)" : ""}
+                    </p>
+                  </div>
+                )}
+                {walkIn && walkInPay !== "split" && (
                   <label className="space-y-1">
                     <span className="text-[11px] font-semibold text-muted-foreground">
-                      {paymentMethod === "QR" ? "QR amount received" : "Cash received"} <span className="font-normal">(less = discount)</span>
+                      {walkInPay === "online" ? `${PAY_VIA_LABEL[onlineVia]} amount received` : "Cash received"} <span className="font-normal">(less = discount)</span>
                     </span>
                     <span className="relative block">
                       <Banknote size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -1399,22 +1442,41 @@ export default function SalesPage() {
               {walkIn ? (
                 <div className="flex items-center gap-2" role="radiogroup" aria-label="Payment method">
                   {([
-                    { value: "CASH", label: "Cash", icon: Banknote },
-                    { value: "QR", label: "QR", icon: QrCode },
+                    { value: "cash", label: "Cash", icon: Banknote },
+                    { value: "online", label: "Online", icon: QrCode },
+                    { value: "split", label: "Cash + online", icon: Receipt },
                   ] as const).map(option => (
                     <button
                       key={option.value}
                       type="button"
                       role="radio"
-                      aria-checked={paymentMethod === option.value}
-                      onClick={() => setPaymentMethod(option.value)}
-                      className={cn("flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-xl border transition-all", paymentMethod === option.value ? "bg-primary/10 border-primary/40 text-primary dark:text-red-400" : "bg-muted border-border text-muted-foreground hover:text-foreground")}
+                      aria-checked={walkInPay === option.value}
+                      onClick={() => setWalkInPay(option.value)}
+                      className={cn("flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold rounded-xl border transition-all", walkInPay === option.value ? "bg-primary/10 border-primary/40 text-primary dark:text-red-400" : "bg-muted border-border text-muted-foreground hover:text-foreground")}
                     >
                       <option.icon size={12} /> {option.label}
                     </button>
                   ))}
                 </div>
-              ) : (
+              ) : null}
+              {walkIn && walkInPay !== "cash" && (
+                <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Paid online by">
+                  <span className="text-[11px] font-semibold text-muted-foreground">Online by</span>
+                  {ONLINE_VIAS.map(via => (
+                    <button
+                      key={via}
+                      type="button"
+                      role="radio"
+                      aria-checked={onlineVia === via}
+                      onClick={() => setOnlineVia(via)}
+                      className={cn("flex-1 px-3 py-2 text-xs font-semibold rounded-xl border transition-all", onlineVia === via ? "bg-primary/10 border-primary/40 text-primary dark:text-red-400" : "bg-muted border-border text-muted-foreground hover:text-foreground")}
+                    >
+                      {PAY_VIA_LABEL[via]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!walkIn && (
                 <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Payment status">
                   {([
                     { value: "cod", label: "Full COD", icon: Truck },
@@ -1836,7 +1898,7 @@ export default function SalesPage() {
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">Payment</span><span className="font-semibold text-right">{lastSale.kind === "pr"
                 ? "PR · given free"
                 : receiptExtras.walkIn
-                ? (lastSale.paymentMethod === "QR" ? "QR (paid)" : "Cash (paid)")
+                ? (paymentPartsLabel(lastSale.payments) ? `${paymentPartsLabel(lastSale.payments)} (paid)` : lastSale.paymentMethod === "QR" ? "QR (paid)" : "Cash (paid)")
                 : receiptExtras.deliveryPay === "paid" ? "Fully paid" : receiptExtras.deliveryPay === "partial" ? "Partially paid" : "Cash on Delivery"}</span></div>
               {courierBooking && (
                 <div className="flex justify-between gap-3">

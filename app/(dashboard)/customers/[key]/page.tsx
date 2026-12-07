@@ -1,5 +1,6 @@
 "use client";
 
+import { paymentPartsLabel } from "@/lib/payments";
 import React, { use, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -569,7 +570,7 @@ function OrderCard({ sale, related, onLabel, onReceipt, onSaved }: {
           <div className="text-right">
             <p className="text-base font-black">{formatNPR(sale.totalAmount)}</p>
             <p className="mt-0.5 flex items-center justify-end gap-1">
-              <span className="text-[10px] font-semibold text-muted-foreground">{sale.paymentMethod === "QR" ? "QR" : sale.paymentMethod === "CASH" ? "Cash" : "COD"}</span>
+              <span className="text-[10px] font-semibold text-muted-foreground">{sale.paymentMethod !== "COD" && paymentPartsLabel(sale.payments) || (sale.paymentMethod === "QR" ? "QR" : sale.paymentMethod === "CASH" ? "Cash" : "COD")}</span>
               <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-extrabold uppercase", PAYMENT_STYLES[sale.paymentStatus] ?? PAYMENT_STYLES.UNPAID)}>
                 {PAYMENT_LABEL[sale.paymentStatus] ?? sale.paymentStatus}
               </span>

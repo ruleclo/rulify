@@ -1,3 +1,4 @@
+import { PAY_VIA_LABEL, readPayments } from "@/lib/payments";
 import { countsAsOrder, countsAsSale, customerKey, itemOptions } from "@/lib/orders";
 
 // Sales analytics, worked out in the browser from the orders Rulify already
@@ -23,6 +24,8 @@ type AnalyticsSale = {
   discount: number;
   deliveryAmount: number;
   paymentMethod: string;
+  /** Walk-ins: cash / mobile banking / eSewa parts (lib/payments.ts). */
+  payments?: unknown;
   paymentStatus: string;
   deliveryStatus: string;
   source: string;
@@ -386,7 +389,17 @@ export function buildAnalytics(
       if (color) add(colourMap, color.toLowerCase(), titleCase(color), item.quantity);
     }
     add(brandMap, sale.brand ?? "none", sale.brand === "originals" ? "Originals" : "Not set", value, order);
-    add(paymentMap, sale.paymentMethod, sale.paymentMethod === "QR" ? "QR payment" : sale.paymentMethod === "CASH" ? "Cash at the till" : "Cash on delivery", value, order);
+    const parts = sale.paymentMethod === "COD" ? null : readPayments(sale.payments);
+    if (parts) {
+      // A split walk-in counts toward each way it was paid, by its share of the money (the order goes to the main one).
+      const paid = parts.reduce((s, p) => s + p.amount, 0) || 1;
+      const main = parts.reduce((a, b) => (b.amount > a.amount ? b : a));
+      for (const p of parts) {
+        add(paymentMap, p.via === "cash" ? "CASH" : p.via, p.via === "cash" ? "Cash at the till" : PAY_VIA_LABEL[p.via], value * (p.amount / paid), p === main ? order : 0);
+      }
+    } else {
+      add(paymentMap, sale.paymentMethod, sale.paymentMethod === "QR" ? "QR payment" : sale.paymentMethod === "CASH" ? "Cash at the till" : "Cash on delivery", value, order);
+    }
     if (sale.customerName || sale.customerPhone || sale.customerEmail) {
       const key = customerKey(sale);
       add(customerMap, key, sale.customerName || sale.customerPhone || "Customer", value, order, `/customers/${encodeURIComponent(key)}`);

@@ -2,7 +2,7 @@
 
 import { createHash, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
-import { MovementType, PaymentMethod, PaymentStatus, DeliveryStatus } from "@prisma/client";
+import { MovementType, PaymentMethod, PaymentStatus, DeliveryStatus, Prisma } from "@prisma/client";
 import { requireTenant, type Tenant } from "@/lib/tenant";
 import { documentStem, getDefaultWarehouseIdFor, lockDocumentNumbering, logActivity, nextDocumentNumber } from "@/lib/actions/helpers";
 import { guarded, retryOnUniqueConflict, UserError } from "@/lib/actions/result";
@@ -16,6 +16,7 @@ import { instantCourierLabel, isInstantCourier } from "@/lib/orders";
 import { futureKindOf, isYmd, nepalToday, sameLines, setAsideByLine, type FutureOrderData } from "@/lib/futureOrders";
 import { openExchangeUnits, ORDER_LEDGER_TYPES, returnOrderLines, takeStock, type StockLine } from "@/lib/stockOut";
 import { creditFor, exchangeableUnits, exchangeLineName, exchangeOf, unitCredits, type SaleExchange } from "@/lib/exchange";
+import { cleanPayments, methodOfPayments, type PaymentPart } from "@/lib/payments";
 import { revalidatePath } from "next/cache";
 
 type Tx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -625,6 +626,8 @@ export async function updateSaleDetails(saleId: string, data: {
         ...(data.deliveryStatus !== undefined && { deliveryStatus: data.deliveryStatus }),
         ...(data.deliveryAmount !== undefined && { deliveryAmount: data.deliveryAmount }),
         ...(data.paymentMethod !== undefined && { paymentMethod: data.paymentMethod }),
+        // A cash/online split saved at the till no longer holds once the method or the total changes.
+        ...(((data.paymentMethod !== undefined && data.paymentMethod !== current.paymentMethod) || (money.totalAmount !== undefined && Math.abs(money.totalAmount - current.totalAmount) > 0.005)) && { payments: Prisma.DbNull }),
         ...(data.codAmount !== undefined && { codAmount: data.codAmount }),
         ...(data.deliveryVia !== undefined && { deliveryVia: data.deliveryVia || null }),
         ...(data.courierServiceId !== undefined && { courierServiceId: data.courierServiceId }),
@@ -707,6 +710,8 @@ export type SaleInput = {
   pr?: boolean;
   /** Walk-in sent with Yango: paid in full at the till, so no delivery charge or COD. */
   deliveryVia?: string | null;
+  /** Walk-ins: how it was paid (cash, mobile banking, eSewa), possibly split (lib/payments.ts). */
+  payments?: PaymentPart[] | null;
   /** An existing customer staff confirmed this is ("same person"), so the order joins their history. */
   customerId?: string | null;
 };
@@ -792,10 +797,18 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
     if (data.deliveryVia && !deliveryVia) throw new UserError("Yango is only for walk-in sales paid now.");
     // Walk-ins (studio or Yango) always pay at the till, in cash or by QR. COD is
     // only for deliveries, where the Upaya rider collects at the door.
+    // Walk-in payment detail: cash, mobile banking or eSewa, or a split of cash + online.
+    const payments = data.walkIn && data.pr !== true ? cleanPayments(data.payments) : null;
+    if (payments) {
+      const paid = payments.reduce((s, p) => s + p.amount, 0);
+      if (Math.abs(paid - data.totalAmount) > 0.5) {
+        throw new UserError("The cash and online amounts must add up to the total.");
+      }
+    }
     const paymentMethod: PaymentMethod = data.pr === true
       ? PaymentMethod.QR
       : data.walkIn
-        ? (data.paymentMethod === PaymentMethod.QR ? PaymentMethod.QR : PaymentMethod.CASH)
+        ? (payments ? PaymentMethod[methodOfPayments(payments)] : data.paymentMethod === PaymentMethod.QR ? PaymentMethod.QR : PaymentMethod.CASH)
         : data.paymentMethod;
     if (!data.walkIn && data.pr !== true && paymentMethod === PaymentMethod.CASH) {
       throw new UserError("Deliveries are paid by COD or QR. Cash is for walk-ins.");
@@ -933,6 +946,7 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
           ...money,
           paymentStatus,
           paymentMethod,
+          ...(payments && { payments: payments as unknown as object }),
           brand: data.brand === "originals" ? data.brand : null,
           kind: pr ? "pr" : "sale",
           deliveryVia,

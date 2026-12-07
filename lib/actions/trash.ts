@@ -97,6 +97,8 @@ export async function restoreDeletedSale(id: string, options: { takeStock?: bool
       const sale: Record<string, unknown> = { ...original };
       for (const key of DATE_FIELDS) if (typeof sale[key] === "string") sale[key] = new Date(sale[key] as string);
       delete sale.courierSubmittingAt; // a booking claim from before the delete means nothing now
+      // JSON columns take no plain null in Prisma: leave an empty one out.
+      for (const key of ["payments", "exchange"]) if (sale[key] === null) delete sale[key];
 
       await tx.sale.create({
         data: {
