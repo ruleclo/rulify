@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { prefetchRoute } from "@/lib/prefetch";
 import { useOwnerUnlocked } from "@/lib/ownerLock";
 import { isOwnerPath } from "@/lib/ownerPaths";
-import { useSync } from "@/components/shared/SyncButton";
 import {
   LayoutDashboard,
   ChartColumn,
@@ -16,7 +15,6 @@ import {
   ShoppingCart,
   Truck,
   Users,
-  RefreshCw,
   type LucideIcon,
 } from "lucide-react";
 
@@ -80,7 +78,6 @@ export function Dock() {
 
   // Dashboard and Analytics only show once the owner has unlocked them on this device.
   const unlocked = useOwnerUnlocked();
-  const { syncing, sync } = useSync();
   const items = unlocked ? dockItems : dockItems.filter(item => !isOwnerPath(item.href));
 
   const routeIndex = items.findIndex(item => isActiveFor(pathname, item.href));
@@ -192,22 +189,6 @@ export function Dock() {
             </Link>
           );
         })}
-
-        {/* Sync, phone tab bar only (the top bar has its own Sync button) */}
-        <button
-          type="button"
-          onClick={sync}
-          disabled={syncing}
-          aria-label="Sync orders, notifications and Upaya"
-          className="dock-item relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-0.5 sm:hidden disabled:opacity-60"
-        >
-          <div className="dock-chip relative flex items-center justify-center w-14 h-8 rounded-full border border-transparent text-muted-foreground">
-            <RefreshCw size={18} strokeWidth={2} className={cn(syncing && "animate-spin")} />
-          </div>
-          <span aria-hidden className="max-w-full truncate px-0.5 text-[11px] leading-tight font-medium text-muted-foreground">
-            {syncing ? "Syncing" : "Sync"}
-          </span>
-        </button>
       </div>
     </nav>
   );

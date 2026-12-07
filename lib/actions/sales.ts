@@ -521,7 +521,7 @@ export async function updateSaleDetails(saleId: string, data: {
       select: {
         id: true, invoiceNumber: true, warehouseId: true, kind: true, discount: true, totalAmount: true,
         paymentMethod: true, deliveryStatus: true, paymentStatus: true, courierTrackingCode: true,
-        codAmount: true, source: true, customerAddress: true,
+        codAmount: true, deliveryAmount: true, source: true, customerAddress: true,
         customerId: true, customerName: true, customerPhone: true, customerEmail: true,
       },
     });
@@ -580,20 +580,25 @@ export async function updateSaleDetails(saleId: string, data: {
       ? (data.deliveryStatus === DeliveryStatus.DELIVERED ? PaymentStatus.PAID : nothingToCollect ? undefined : PaymentStatus.UNPAID)
       : undefined;
     // COD changed by hand: 0 means the customer has paid (nothing left to collect);
-    // an amount again on an order not yet delivered means it's still owed.
+    // an amount again on an order marked paid means it's still owed.
     const finalStatus = data.deliveryStatus ?? current.deliveryStatus;
     const goneBack = finalStatus === DeliveryStatus.RETURNED || finalStatus === DeliveryStatus.RETURN_PROCESS || finalStatus === DeliveryStatus.CANCELLED;
-    const byCod: PaymentStatus | undefined = switchedToCod
-      ? PaymentStatus.PARTIAL
-      : method !== PaymentMethod.COD || data.codAmount === undefined || goneBack
-        ? undefined
-        : data.codAmount === 0
-          ? PaymentStatus.PAID
-          : current.paymentStatus === PaymentStatus.PAID
-            ? PaymentStatus.UNPAID
-            : undefined;
+    // `total` is the order total after this save (changed items move it).
+    const byCod = (total: number): PaymentStatus | undefined => {
+      if (switchedToCod) {
+        // Typed on an order paid up front: part paid, or unpaid when the COD is the whole amount,
+        // as in the POS (total plus delivery; a website order's total already includes delivery).
+        const whole = current.source === "website" ? total : total + (data.deliveryAmount ?? current.deliveryAmount ?? 0);
+        return (data.codAmount ?? 0) >= whole - 0.5 ? PaymentStatus.UNPAID : PaymentStatus.PARTIAL;
+      }
+      if (method !== PaymentMethod.COD || data.codAmount === undefined) return undefined;
+      // Nothing is collected on an order coming back or cancelled, so a 0 doesn't make it paid there.
+      if (data.codAmount === 0) return goneBack ? undefined : PaymentStatus.PAID;
+      return current.paymentStatus === PaymentStatus.PAID ? PaymentStatus.UNPAID : undefined;
+    };
     // Marked Delivered in the same save: the rider has collected it.
-    const paymentStatus = typePaid ? PaymentStatus.PAID : byStatus === PaymentStatus.PAID ? byStatus : byCod ?? byStatus;
+    const paymentStatusFor = (total: number) =>
+      typePaid ? PaymentStatus.PAID : byStatus === PaymentStatus.PAID ? byStatus : byCod(total) ?? byStatus;
 
     const itemNote = await db.$transaction(async (tx) => {
       const customerId = await customerAfterEdit(tx, tenant.storeId, current, data);
@@ -614,6 +619,7 @@ export async function updateSaleDetails(saleId: string, data: {
         const moved = (edit.goods - discount) - (edit.goodsBefore - current.discount);
         money = { discount, totalAmount: current.kind === "pr" ? 0 : Math.max(0, Math.round((current.totalAmount + moved) * 100) / 100) };
       }
+      const paymentStatus = paymentStatusFor(money.totalAmount ?? current.totalAmount);
       await tx.sale.update({
       where: { id: saleId, storeId: tenant.storeId },
       data: {

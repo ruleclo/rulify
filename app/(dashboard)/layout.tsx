@@ -95,7 +95,7 @@ export default function DashboardLayout({
 
         {/* Right actions */}
         <div className="flex items-center gap-1 sm:gap-2 ml-auto shrink-0">
-          {/* Notes: a side tool, so it's up here rather than in the dock */}
+          {/* Sync and Notes: side tools, so they're up here (phones too) rather than in the dock */}
           <SyncButton />
           <NotesButton />
           <NotificationBell />
