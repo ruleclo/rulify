@@ -19,6 +19,7 @@ const LOADERS = {
   activities: queries.getActivityLogs,
   notifications: queries.getNotifications,
   notes: queries.getNotes,
+  cash: queries.getCashEntries,
 } satisfies Record<ResourceKey, (storeId: string) => Promise<unknown>>;
 
 /**
@@ -36,15 +37,19 @@ export async function loadResources(keys: ResourceKey[]): Promise<ResourceBatch>
   }
   const { storeId } = tenant.data;
 
-  const includeCostPrice = known.includes("products")
+  // Cost prices and the cash counter are for the owner: only on a device unlocked in Settings.
+  const isOwner = known.includes("products") || known.includes("cash")
     ? Boolean(await verifyOwnerToken((await cookies()).get(OWNER_COOKIE)?.value))
     : false;
   const settled = await Promise.allSettled(known.map(key =>
-    key === "products" ? queries.getProducts(storeId, includeCostPrice) : LOADERS[key](storeId)
+    key === "products" ? queries.getProducts(storeId, isOwner)
+      : key === "cash" && !isOwner ? Promise.resolve(null)
+      : LOADERS[key](storeId)
   ));
 
   return Object.fromEntries(
     known.map((key, i) => {
+      if (key === "cash" && !isOwner) return [key, { ok: false, message: "Unlock the Dashboard in Settings to see the cash counter." }];
       const outcome = settled[i];
       if (outcome.status === "fulfilled") return [key, { ok: true, data: outcome.value }];
       console.error(`[resources] failed to load ${key}`, outcome.reason);

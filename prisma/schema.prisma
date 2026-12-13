@@ -73,6 +73,7 @@ model Store {
   activities     ActivityLog[]
   notifications  Notification[]
   pushDevices    PushDevice[]
+  cashEntries    CashEntry[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 }
@@ -310,7 +311,7 @@ model Sale {
   notes               String? // The customer's note from the website checkout
   brand               String? // "originals": which shop the sale belongs to (null = not set)
   kind                String         @default("sale") // "sale" | "pr" (given away free for promotion: stock goes out, no money comes in)
-  deliveryVia         String? // "yango": a walk-in paid at the till and sent with Yango (null = studio, Upaya or other)
+  deliveryVia         String? // "yango" | "pathao": a walk-in paid at the till and sent with that ride app (null = studio, Upaya or other)
   referral            String? // Website orders: where the customer came from, "source · medium · campaign · /landing" (e.g. "instagram · paid · hoodie-reel · /product/x")
   exchange            Json? // An exchange order: which order and items it replaces, and when the old items came back (lib/exchange.ts)
   createdAt           DateTime       @default(now())
@@ -435,6 +436,22 @@ model Notification {
   message   String
   type      String // "info" | "warning" | "error"
   isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
+}
+
+/// The shop's cash counter (Dashboard → Cash in counter). Cash comes in from walk-in
+/// cash sales, which are read from Sale, so only what's done by hand is kept here:
+/// cash taken out, and counts of what the counter actually held.
+model CashEntry {
+  id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  kind      String // "out": taken out of the counter | "count": the counter was counted and held `amount`
+  amount    Float
+  note      String? // Why it was taken out, e.g. "Rent" or "Deposited in the bank"
+  createdBy String? // Clerk user ID of who recorded it
   createdAt DateTime @default(now())
 
   @@index([storeId, createdAt])

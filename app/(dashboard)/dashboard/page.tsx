@@ -1,8 +1,10 @@
 // app/(dashboard)/dashboard/page.tsx
 "use client";
 
-// The day-to-day overview: today's numbers, what needs doing, how sales are
-// going over a chosen period, and the latest orders, stock and activity.
+// The day-to-day overview: today's shop and online sales, the cash in the
+// counter, pieces sold per item, what needs doing, how sales are going over a
+// chosen period, and the latest orders, stock and activity. Shop sales are
+// walk-ins, including those sent with Yango or Pathao; the rest is online.
 // Deeper breakdowns live on the Analytics page.
 
 import React, { useMemo, useState } from "react";
@@ -10,8 +12,8 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useUser } from "@clerk/nextjs";
 import {
-  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, CheckCircle2, CircleDollarSign, Globe,
-  BellRing, EyeOff, MapPinOff, PackageX, PlusCircle, ReceiptText, RotateCcw, ShoppingBag, ShoppingCart, Store, Truck, Wallet,
+  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, CheckCircle2, Globe,
+  BellRing, EyeOff, MapPinOff, PackageX, PlusCircle, ReceiptText, RotateCcw, ShoppingCart, Store, Truck, Wallet,
 } from "lucide-react";
 import { cn, formatNPR } from "@/lib/utils";
 import { Pulse } from "@/components/shared/Pulse";
@@ -19,6 +21,7 @@ import { ActivityRowPlaceholder, ChartPlaceholder, LowStockRowPlaceholder } from
 import { useResources } from "@/lib/useResources";
 import { resources } from "@/lib/resources";
 import { countsAsOrder, countsAsSale, customerKey, DELIVERY_STATUSES, DELIVERY_STYLES, isExchangeOrder, itemName } from "@/lib/orders";
+import { isShopSale } from "@/lib/analytics";
 import { COURIER_FINAL_STATUSES, courierCodAmount } from "@/lib/courier";
 import { buildBuckets, RangeSelector, type RangeKey } from "@/components/dashboard/RangeSelector";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -26,6 +29,8 @@ import { lowStockLines, lowStockName, type LowStockLine } from "@/lib/lowStock";
 import { setLowStockIgnored } from "@/app/actions";
 import { mutate } from "@/lib/mutate";
 import { InstallAppCard } from "@/components/shared/InstallAppCard";
+import { CashCounter } from "@/components/dashboard/CashCounter";
+import { ItemsSold } from "@/components/dashboard/ItemsSold";
 
 const RevenueChart = dynamic(() => import("@/components/dashboard/Charts").then(m => m.RevenueChart), {
   ssr: false,
@@ -138,8 +143,10 @@ export default function Dashboard() {
     const lastMonthStart = new Date(todayStart.getFullYear(), todayStart.getMonth() - 1, 1);
     const lastMonthSameDay = new Date(lastMonthStart.getFullYear(), lastMonthStart.getMonth(), todayStart.getDate() + 1);
 
-    let todaySales = 0, todayOrders = 0, todayWebsite = 0, yesterdaySales = 0, yesterdayOrders = 0;
-    let monthSales = 0, monthOrders = 0, lastMonthSales = 0;
+    // Shop: walk-ins, including those sent with Yango or Pathao. Online: website and delivery orders.
+    let todayShop = 0, todayOnline = 0, todayShopOrders = 0, todayOnlineOrders = 0, todayWebsite = 0;
+    let yesterdayShop = 0, yesterdayOnline = 0;
+    let monthSales = 0, monthShop = 0, monthOnline = 0, monthOrders = 0, lastMonthSales = 0;
     let codOut = 0, codOutOrders = 0;
 
     for (const sale of sales) {
@@ -147,16 +154,24 @@ export default function Dashboard() {
       const counts = countsAsSale(sale);
       // An exchange's money counts, but it isn't one more order.
       const newOrder = !isExchangeOrder(sale);
-      if (t >= todayStart.getTime()) {
-        if (newOrder) todayOrders += 1;
-        if (sale.source === "website") todayWebsite += 1;
-        if (counts) todaySales += sale.totalAmount;
-      } else if (t >= yesterdayStart.getTime() && t < yesterdaySameTime) {
-        if (newOrder) yesterdayOrders += 1;
-        if (counts) yesterdaySales += sale.totalAmount;
+      const shop = isShopSale(sale);
+      if (counts && t >= todayStart.getTime()) {
+        if (shop) {
+          todayShop += sale.totalAmount;
+          if (newOrder) todayShopOrders += 1;
+        } else {
+          todayOnline += sale.totalAmount;
+          if (newOrder) todayOnlineOrders += 1;
+          if (newOrder && sale.source === "website") todayWebsite += 1;
+        }
+      } else if (counts && t >= yesterdayStart.getTime() && t < yesterdaySameTime) {
+        if (shop) yesterdayShop += sale.totalAmount;
+        else yesterdayOnline += sale.totalAmount;
       }
       if (counts && t >= monthStart.getTime()) {
         monthSales += sale.totalAmount;
+        if (shop) monthShop += sale.totalAmount;
+        else monthOnline += sale.totalAmount;
         if (newOrder) monthOrders += 1;
       }
       if (counts && t >= lastMonthStart.getTime() && t < Math.min(lastMonthSameDay.getTime(), monthStart.getTime())) {
@@ -172,8 +187,8 @@ export default function Dashboard() {
       }
     }
     return {
-      todaySales, todayOrders, todayWebsite, yesterdaySales, yesterdayOrders,
-      monthSales, monthOrders, lastMonthSales, codOut, codOutOrders,
+      todayShop, todayOnline, todayShopOrders, todayOnlineOrders, todayWebsite, yesterdayShop, yesterdayOnline,
+      monthSales, monthShop, monthOnline, monthOrders, lastMonthSales, codOut, codOutOrders,
     };
   }, [sales]);
 
@@ -186,7 +201,7 @@ export default function Dashboard() {
         if (withCourier) {
           if (!COURIER_FINAL_STATUSES.includes(sale.courierStatus ?? "")) onTheWay += 1;
         } else if (sale.deliveryVia) {
-          // Sent with Yango: nothing to do with Upaya.
+          // Sent with Yango or Pathao: nothing to do with Upaya.
         } else if (sale.courierAreaId) readyForUpaya += 1;
         else if (sale.customerAddress) missingHub += 1;
       }
@@ -237,23 +252,16 @@ export default function Dashboard() {
     });
 
     const revenue = counted.reduce((sum, s) => sum + s.totalAmount, 0);
+    const shopSales = counted.filter(isShopSale);
+    const onlineSales = counted.filter(s => !isShopSale(s));
     const pipeline = PIPELINE.map(p => ({ ...p, count: inPeriod.filter(s => s.deliveryStatus === p.key).length }));
-
-    const top = new Map<string, { name: string; units: number; revenue: number }>();
-    for (const sale of counted) {
-      for (const item of sale.items) {
-        const row = top.get(item.productId) ?? { name: item.product.name, units: 0, revenue: 0 };
-        row.units += item.quantity;
-        row.revenue += item.quantity * item.unitPrice;
-        top.set(item.productId, row);
-      }
-    }
-    const topProducts = [...top.values()].sort((a, b) => b.units - a.units || b.revenue - a.revenue).slice(0, 5);
 
     return {
       // Exchanges are in the revenue but not in the order count.
-      chart, revenue, orders: inPeriod.filter(s => !isExchangeOrder(s)).length, average: counted.filter(countsAsOrder).length ? revenue / counted.filter(countsAsOrder).length : 0,
-      pipeline, pipelineTotal: inPeriod.length, topProducts,
+      chart, revenue, average: counted.filter(countsAsOrder).length ? revenue / counted.filter(countsAsOrder).length : 0,
+      shop: shopSales.reduce((sum, s) => sum + s.totalAmount, 0), shopOrders: shopSales.filter(countsAsOrder).length,
+      online: onlineSales.reduce((sum, s) => sum + s.totalAmount, 0), onlineOrders: onlineSales.filter(countsAsOrder).length,
+      pipeline, pipelineTotal: inPeriod.length,
     };
   }, [sales, range, customStart, customEnd]);
 
@@ -321,24 +329,37 @@ export default function Dashboard() {
 
       {/* Today at a glance */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Sales today" value={formatNPR(today.todaySales)} icon={CircleDollarSign} tone="bg-primary/10 text-primary" loading={loading} href="/customers?filter=today">
-          <Delta value={change(today.todaySales, today.yesterdaySales)} label={today.yesterdaySales > 0 ? "vs this time yesterday" : "Nothing by this time yesterday"} />
+        <StatCard label="Shop sales today" value={formatNPR(today.todayShop)} icon={Store} tone="bg-primary/10 text-primary" loading={loading} href="/customers?filter=today">
+          <Delta
+            value={change(today.todayShop, today.yesterdayShop)}
+            label={`${today.todayShopOrders} order${today.todayShopOrders === 1 ? "" : "s"}${today.yesterdayShop > 0 ? " · vs this time yesterday" : ""}`}
+          />
         </StatCard>
-        <StatCard label="Orders today" value={String(today.todayOrders)} icon={ShoppingBag} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" loading={loading} href="/customers?filter=today">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1"><Globe size={11} /> {today.todayWebsite} website</span>
-            <span className="inline-flex items-center gap-1"><Store size={11} /> {today.todayOrders - today.todayWebsite} in store</span>
-            <span>· {today.yesterdayOrders} by now yesterday</span>
-          </span>
+        <StatCard label="Online sales today" value={formatNPR(today.todayOnline)} icon={Globe} tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" loading={loading} href="/customers?filter=today">
+          <Delta
+            value={change(today.todayOnline, today.yesterdayOnline)}
+            label={`${today.todayOnlineOrders} order${today.todayOnlineOrders === 1 ? "" : "s"} (${today.todayWebsite} website)${today.yesterdayOnline > 0 ? " · vs this time yesterday" : ""}`}
+          />
         </StatCard>
         <StatCard label="This month" value={formatNPR(today.monthSales)} icon={BarChart3} tone="bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400" loading={loading} href="/analytics">
-          <Delta value={change(today.monthSales, today.lastMonthSales)} label={`${today.monthOrders} orders · vs same days last month`} />
+          <span className="block space-y-1">
+            <span className="block text-[11px] text-muted-foreground">
+              Shop <span className="font-semibold text-foreground">{formatNPR(today.monthShop)}</span> · Online <span className="font-semibold text-foreground">{formatNPR(today.monthOnline)}</span>
+            </span>
+            <Delta value={change(today.monthSales, today.lastMonthSales)} label={`${today.monthOrders} orders · vs same days last month`} />
+          </span>
         </StatCard>
         <StatCard label="COD still to collect" value={formatNPR(today.codOut)} icon={Wallet} tone="bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400" loading={loading} href="/customers?status=IN_PROCESS">
           <span className="text-[11px] text-muted-foreground">
             From {today.codOutOrders} order{today.codOutOrders === 1 ? "" : "s"} still in process
           </span>
         </StatCard>
+      </div>
+
+      {/* The cash in the shop's counter, and pieces sold per item */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <CashCounter />
+        <ItemsSold sales={sales} loading={loading} className="lg:col-span-2" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -406,15 +427,17 @@ export default function Dashboard() {
               }}
             />
           </div>
-          <dl className="mt-4 grid grid-cols-3 gap-3">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Revenue", value: formatNPR(period.revenue) },
-              { label: "Orders", value: String(period.orders) },
-              { label: "Average order", value: formatNPR(Math.round(period.average)) },
+              { label: "Revenue", value: formatNPR(period.revenue), note: `${period.shopOrders + period.onlineOrders} orders` },
+              { label: "Shop", value: formatNPR(period.shop), note: `${period.shopOrders} orders · walk-in, Yango, Pathao` },
+              { label: "Online", value: formatNPR(period.online), note: `${period.onlineOrders} orders · website, delivery` },
+              { label: "Average order", value: formatNPR(Math.round(period.average)), note: "Per order" },
             ].map(stat => (
               <div key={stat.label} className="rounded-xl bg-muted/40 px-3 py-2.5">
                 <dt className="text-[11px] text-muted-foreground">{stat.label}</dt>
                 <dd className="text-sm font-black text-foreground sm:text-base">{loading ? <Pulse className="mt-1 h-5 w-16" /> : stat.value}</dd>
+                <dd className="text-[10px] text-muted-foreground">{loading ? "" : stat.note}</dd>
               </div>
             ))}
           </dl>
@@ -424,7 +447,7 @@ export default function Dashboard() {
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Order pipeline */}
         <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="pipeline-title">
           <h2 id="pipeline-title" className="text-base font-bold text-foreground">Where orders are</h2>
@@ -453,37 +476,6 @@ export default function Dashboard() {
               );
             })}
           </ul>
-        </section>
-
-        {/* Best sellers */}
-        <section className={cn(card, "p-5 sm:p-6")} aria-labelledby="top-title">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 id="top-title" className="text-base font-bold text-foreground">Best sellers</h2>
-              <p className="text-[11px] text-muted-foreground">Items sold in {RANGE_LABEL[range]}</p>
-            </div>
-            <Link href="/analytics" className="flex items-center gap-0.5 text-[11px] font-semibold text-primary hover:underline">
-              More <ArrowRight size={10} />
-            </Link>
-          </div>
-          <ol className="mt-4 space-y-2.5">
-            {loading ? (
-              Array.from({ length: 4 }, (_, i) => <li key={i}><LowStockRowPlaceholder /></li>)
-            ) : period.topProducts.length === 0 ? (
-              <li className="py-8 text-center text-xs text-muted-foreground">No sales in this period yet.</li>
-            ) : (
-              period.topProducts.map((p, i) => (
-                <li key={p.name + i} className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-black text-muted-foreground">{i + 1}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold text-foreground">{p.name}</span>
-                    <span className="block text-[11px] text-muted-foreground">{formatNPR(p.revenue)}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-bold text-foreground">{p.units} sold</span>
-                </li>
-              ))
-            )}
-          </ol>
         </section>
 
         {/* Low stock */}

@@ -44,4 +44,5 @@ export const resources = {
   customers: defineResource("sales", () => batchLoad("sales"), groupSalesByCustomer),
   notifications: defineResource("notifications", fetchNotifications),
   notes: batched("notes"),
+  cash: batched("cash"),
 };

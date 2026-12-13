@@ -26,7 +26,7 @@ import { resources } from "@/lib/resources";
 import { fetchResource } from "@/lib/resourceCache";
 import { mutate } from "@/lib/mutate";
 import { PAY_VIA_LABEL, ONLINE_VIAS, paymentPartsLabel, type OnlineVia, type PaymentPart } from "@/lib/payments";
-import { countsAsSale, deliveryAddress, isExchangeOrder, findCustomerMatches, itemOptions, itemOptionsText, PAYMENT_STYLES, type CustomerMatch } from "@/lib/orders";
+import { countsAsSale, deliveryAddress, isExchangeOrder, findCustomerMatches, INSTANT_COURIERS, instantCourierLabel, isInstantCourier, itemOptions, itemOptionsText, PAYMENT_STYLES, type CustomerMatch, type InstantCourier } from "@/lib/orders";
 import { altPhoneProblem, nameProblem, normalizePhone, parseCustomerCode, phoneProblem } from "@/lib/customerIdentity";
 import { useStoreProfile } from "@/lib/storeProfile";
 import { shopOfProducts, useShop } from "@/lib/shop";
@@ -76,8 +76,8 @@ const BLANK_CUSTOMER = { name: "", address: "", phone: "", altPhone: "" };
  * goes out but nothing is charged or counted as a sale.
  */
 type SaleMode = "walkin" | "delivery" | "pr";
-/** Walk-in: handed over at the studio, or paid now and sent with Yango. */
-type WalkInVia = "studio" | "yango";
+/** Walk-in: handed over at the studio, or paid now and sent with Yango or Pathao. */
+type WalkInVia = "studio" | InstantCourier;
 
 // The sale in progress survives a reload or a closed tab on this device.
 const DRAFT_KEY = "rulify-pos-draft";
@@ -252,7 +252,7 @@ export default function SalesPage() {
         if (Array.isArray(d.cart)) setCart(d.cart.map(c => ({ ...c, listPrice: c.listPrice ?? c.unitPrice })));
         if (d.customer) setCustomer({ ...BLANK_CUSTOMER, ...d.customer });
         if (d.mode === "walkin" || d.mode === "delivery" || d.mode === "pr") setMode(d.mode);
-        if (d.walkInVia === "studio" || d.walkInVia === "yango") setWalkInVia(d.walkInVia);
+        if (d.walkInVia === "studio" || isInstantCourier(d.walkInVia)) setWalkInVia(d.walkInVia);
         if (typeof d.deliveryAmount === "number") setDeliveryAmount(d.deliveryAmount);
         if (d.hub && Number.isInteger(d.hub.areaId)) setHub(d.hub);
         if (BATCH_COURIER_SERVICES.some(sv => sv.id === d.courierService)) setCourierService(d.courierService as number);
@@ -583,9 +583,9 @@ export default function SalesPage() {
   const pr = mode === "pr";
   // PR orders may be handed over (no address) or sent like a delivery.
   const sending = mode === "delivery" || (pr && customer.address.trim() !== "");
-  // A walk-in sent with Yango: paid in full now, so nothing to charge for delivery or collect.
-  const instant = walkIn && walkInVia === "yango" ? "yango" : null;
-  const instantLabel = instant ? "Yango" : null;
+  // A walk-in sent with Yango or Pathao: paid in full now, so nothing to charge for delivery or collect.
+  const instant = walkIn && walkInVia !== "studio" ? walkInVia : null;
+  const instantLabel = instantCourierLabel(instant);
   const subtotal = cart.reduce((a, c) => a + c.listPrice * c.quantity, 0);
   const discountAmount = cart.reduce((a, c) => a + Math.max(0, c.listPrice - c.unitPrice) * c.quantity, 0);
   // An exchange: the old items' worth comes off the new ones (recorded as discount). When
@@ -689,7 +689,7 @@ export default function SalesPage() {
     setAltOpen(Boolean(sale.customerAltPhone));
     setLinkedId(sale.customerId ?? null);
     setMode(f.mode);
-    setWalkInVia(sale.deliveryVia === "yango" ? "yango" : "studio");
+    setWalkInVia(isInstantCourier(sale.deliveryVia) ? sale.deliveryVia : "studio");
     const delivery = f.mode === "delivery" ? sale.deliveryAmount : 0;
     setDeliveryAmount(delivery);
     // Set straight, not looked up again, so the delivery charge stays as saved.
@@ -1036,14 +1036,14 @@ export default function SalesPage() {
                 ))}
               </div>
 
-              {/* Walk-in: picked up at the studio, or sent with Yango (paid up front, so no delivery charge or COD) */}
+              {/* Walk-in: picked up at the studio, or sent with Yango or Pathao (paid up front, so no delivery charge or COD) */}
               {walkIn && (
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted" role="radiogroup" aria-label="How the walk-in order leaves">
+                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted" role="radiogroup" aria-label="How the walk-in order leaves">
                     {([
                       { value: "studio", label: "Studio", icon: Store, title: "Handed over at the studio" },
-                      { value: "yango", label: "Yango", icon: Zap, title: "Paid now and sent with Yango" },
-                    ] as const).map(option => (
+                      ...INSTANT_COURIERS.map(c => ({ value: c.value, label: c.label, icon: Zap, title: `Paid now and sent with ${c.label}` })),
+                    ] satisfies { value: WalkInVia; label: string; icon: typeof Store; title: string }[]).map(option => (
                       <button
                         key={option.value}
                         type="button"
@@ -1058,7 +1058,7 @@ export default function SalesPage() {
                     ))}
                   </div>
                   {instant && (
-                    <p className="text-[11px] text-muted-foreground">Paid in full now. Book the Yango ride yourself; no delivery charge or COD is added.</p>
+                    <p className="text-[11px] text-muted-foreground">Paid in full now. Book the {instantLabel} ride yourself; no delivery charge or COD is added.</p>
                   )}
                 </div>
               )}

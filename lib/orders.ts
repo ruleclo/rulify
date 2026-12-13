@@ -66,14 +66,15 @@ export const countsAsOrder = (sale: { deliveryStatus?: string | null; kind?: str
 /** A PR order: given free to someone for promotion. */
 export const isPR = (sale: { kind?: string | null }) => sale.kind === "pr";
 
-/** Walk-in orders paid at the till and sent with a ride app the shop books (only Yango for now). */
+/** Walk-in orders paid at the till and sent with a ride app the shop books. They count as shop sales. */
 export const INSTANT_COURIERS = [
   { value: "yango", label: "Yango" },
+  { value: "pathao", label: "Pathao" },
 ] as const;
 export type InstantCourier = (typeof INSTANT_COURIERS)[number]["value"];
 export const isInstantCourier = (value: unknown): value is InstantCourier =>
   INSTANT_COURIERS.some(c => c.value === value);
-/** "Yango" for "yango"; null when the order wasn't sent with a ride app. */
+/** "Yango" for "yango", "Pathao" for "pathao"; null when the order wasn't sent with a ride app. */
 export const instantCourierLabel = (value?: string | null) => INSTANT_COURIERS.find(c => c.value === value)?.label ?? null;
 
 export const DELIVERY_STYLES: Record<string, string> = {

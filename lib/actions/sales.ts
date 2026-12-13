@@ -12,7 +12,7 @@ import { courierStillOpen, isCourierService } from "@/lib/courier";
 import { deletedOrderDetails, WEBSITE_ORDER_DELETED } from "@/lib/websiteOrders";
 import { formatNPR } from "@/lib/utils";
 import { courierEnabledFor } from "@/lib/courierSync";
-import { instantCourierLabel, isInstantCourier } from "@/lib/orders";
+import { instantCourierLabel, isInstantCourier, type InstantCourier } from "@/lib/orders";
 import { futureKindOf, isYmd, nepalToday, sameLines, setAsideByLine, type FutureOrderData } from "@/lib/futureOrders";
 import { openExchangeUnits, ORDER_LEDGER_TYPES, returnOrderLines, takeStock, type StockLine } from "@/lib/stockOut";
 import { creditFor, exchangeableUnits, exchangeLineName, exchangeOf, unitCredits, type SaleExchange } from "@/lib/exchange";
@@ -493,14 +493,14 @@ export async function updateSaleDetails(saleId: string, data: {
   deliveryAmount?: number;
   codAmount?: number;
   paymentMethod?: PaymentMethod;
-  /** "yango" when it was sent with Yango, or null for none. */
+  /** "yango" or "pathao" when it was sent with that ride app, or null for none. */
   deliveryVia?: string | null;
   /** The Upaya hub location, or null to clear it. Not changeable once booked with Upaya. */
   courierArea?: { areaId: number; locationId: number; title: string } | null;
   /** Upaya door to door (3) or door to branch (9). Not changeable once booked. */
   courierServiceId?: number;
-  /** Change what kind of order it is: a delivery, a walk-in at the studio, or sent with Yango. */
-  orderType?: "delivery" | "walkin" | "yango";
+  /** Change what kind of order it is: a delivery, a walk-in at the studio, or sent with Yango or Pathao. */
+  orderType?: "delivery" | "walkin" | InstantCourier;
 }) {
   return guarded("Could not save this order.", async () => {
     let area = data.courierArea;
@@ -534,7 +534,7 @@ export async function updateSaleDetails(saleId: string, data: {
     // A new order type: the money and delivery details follow it, as in the POS.
     let typePaid = false;
     if (data.orderType) {
-      if (!["delivery", "walkin", "yango"].includes(data.orderType)) throw new UserError("Unknown order type.");
+      if (data.orderType !== "delivery" && data.orderType !== "walkin" && !isInstantCourier(data.orderType)) throw new UserError("Unknown order type.");
       if (current.kind === "pr") throw new UserError("A PR order keeps its type.");
       if (data.orderType !== "delivery" && current.courierTrackingCode) {
         throw new UserError("This order is booked with Upaya, so it stays a delivery. Cancel the Upaya booking first.");
@@ -549,12 +549,12 @@ export async function updateSaleDetails(saleId: string, data: {
           ...(current.paymentMethod === PaymentMethod.CASH && !(data.codAmount && data.codAmount > 0) && { paymentMethod: PaymentMethod.QR }),
         };
       } else {
-        // Walk-in or Yango: paid at the studio and handed over, nothing to collect.
+        // Walk-in, Yango or Pathao: paid at the studio and handed over, nothing to collect.
         typePaid = true;
         area = null;
         data = {
           ...data,
-          deliveryVia: data.orderType === "yango" ? "yango" : null,
+          deliveryVia: isInstantCourier(data.orderType) ? data.orderType : null,
           ...(data.orderType === "walkin" && { customerAddress: "" }),
           deliveryAmount: 0,
           codAmount: 0,
@@ -798,9 +798,9 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
     }
     if (data.items.length === 0) throw new UserError("Add at least one product to the cart.");
     const hasAddress = Boolean(data.customerAddress?.trim());
-    // Yango is a walk-in option: the customer pays now and the shop books the ride.
+    // Yango and Pathao are walk-in options: the customer pays now and the shop books the ride.
     const deliveryVia = data.walkIn && data.pr !== true && isInstantCourier(data.deliveryVia) ? data.deliveryVia : null;
-    if (data.deliveryVia && !deliveryVia) throw new UserError("Yango is only for walk-in sales paid now.");
+    if (data.deliveryVia && !deliveryVia) throw new UserError(`${instantCourierLabel(data.deliveryVia) ?? "A ride app"} is only for walk-in sales paid now.`);
     // Walk-ins (studio or Yango) always pay at the till, in cash or by QR. COD is
     // only for deliveries, where the Upaya rider collects at the door.
     // Walk-in payment detail: cash, mobile banking or eSewa, or a split of cash + online.

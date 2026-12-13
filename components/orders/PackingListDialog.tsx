@@ -72,7 +72,7 @@ function Options({ size, color }: { size: string; color: string }) {
   );
 }
 
-/** How the order leaves: Yango, Upaya (tracking), COD to collect, or already paid. */
+/** How the order leaves: Yango or Pathao, Upaya (tracking), COD to collect, or already paid. */
 function sendNote(sale: Sale) {
   const via = instantCourierLabel(sale.deliveryVia);
   const parts: string[] = [];
@@ -85,7 +85,7 @@ function sendNote(sale: Sale) {
 }
 
 const AREA_CHOICES: { key: Valley; hint: string; icon: typeof MapPin }[] = [
-  { key: "inside", hint: "Kathmandu, Lalitpur and Bhaktapur hubs, and Yango", icon: Building2 },
+  { key: "inside", hint: "Kathmandu, Lalitpur and Bhaktapur hubs, Yango and Pathao", icon: Building2 },
   { key: "outside", hint: "Every other Upaya hub", icon: Mountain },
   { key: "none", hint: "Orders without an Upaya hub location", icon: MapPinOff },
 ];

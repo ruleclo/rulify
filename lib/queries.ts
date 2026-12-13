@@ -121,3 +121,25 @@ export async function getNotes(storeId: string) {
   const names = new Map(users.map(u => [u.id, u.name]));
   return notes.map(n => ({ ...n, author: n.createdBy ? names.get(n.createdBy) ?? null : null }));
 }
+
+/**
+ * The cash counter's hand entries (cash taken out, counts), newest first:
+ * everything since the latest count, which the balance is worked out from, and
+ * at least the latest 30 for the history list. Cash sales come from `sales`.
+ */
+export async function getCashEntries(storeId: string) {
+  const select = { id: true, kind: true, amount: true, note: true, createdAt: true } as const;
+  const lastCount = await db.cashEntry.findFirst({
+    where: { storeId, kind: "count" },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  const [sinceCount, recent] = await Promise.all([
+    lastCount
+      ? db.cashEntry.findMany({ where: { storeId, createdAt: { gte: lastCount.createdAt } }, orderBy: { createdAt: "desc" }, take: 5000, select })
+      : Promise.resolve([]),
+    db.cashEntry.findMany({ where: { storeId }, orderBy: { createdAt: "desc" }, take: 30, select }),
+  ]);
+  const byId = new Map([...sinceCount, ...recent].map(entry => [entry.id, entry]));
+  return [...byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}

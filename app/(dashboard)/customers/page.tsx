@@ -38,7 +38,7 @@ import { useResources } from "@/lib/useResources";
 import { useCourierAutoRefresh } from "@/lib/useCourierAutoRefresh";
 import { resources } from "@/lib/resources";
 import { mutate } from "@/lib/mutate";
-import { countsAsSale, customerKey, isExchangeOrder, deliveryAddress, DELIVERY_STATUSES, DELIVERY_STYLES, sentWithUpaya, SENT_STATUS_BORDER,instantCourierLabel, isPR, itemName, codToCollect, codAmountOf, referralLabel, isFromAd,
+import { countsAsSale, customerKey, isExchangeOrder, deliveryAddress, DELIVERY_STATUSES, DELIVERY_STYLES, sentWithUpaya, SENT_STATUS_BORDER, INSTANT_COURIERS, instantCourierLabel, isInstantCourier, type InstantCourier, isPR, itemName, codToCollect, codAmountOf, referralLabel, isFromAd,
 } from "@/lib/orders";
 import { useUrlState } from "@/lib/useUrlState";
 import { useOwnerUnlocked } from "@/lib/ownerLock";
@@ -119,7 +119,7 @@ const SOURCE_FILTERS = [
   { value: "all", label: "All sources" },
   { value: "waiting", label: "Waiting to send" },
   { value: "upaya", label: "Sent with Upaya" },
-  { value: "instant", label: "Sent with Yango" },
+  { value: "instant", label: "Sent with Yango / Pathao" },
   { value: "website", label: "Website" },
   { value: "pos", label: "Shop (POS)" },
   { value: "store", label: "In store" },
@@ -162,15 +162,15 @@ function matchesSource(sale: Sale, source: string) {
   return channelOf(sale) === "store";
 }
 
-type OrderType = "delivery" | "walkin" | "yango";
+type OrderType = "delivery" | "walkin" | InstantCourier;
 const ORDER_TYPES: { value: OrderType; label: string }[] = [
   { value: "delivery", label: "Delivery" },
   { value: "walkin", label: "Walk-in" },
-  { value: "yango", label: "Yango" },
+  ...INSTANT_COURIERS,
 ];
 /** What kind of order it is now, read the same way the POS saves it. */
 function orderTypeOf(sale: Sale): OrderType {
-  if (sale.deliveryVia === "yango") return "yango";
+  if (isInstantCourier(sale.deliveryVia)) return sale.deliveryVia;
   if (sale.source !== "website" && !sale.customerAddress?.trim() && !((sale.deliveryAmount ?? 0) > 0)) return "walkin";
   return "delivery";
 }
@@ -1418,7 +1418,7 @@ export default function CustomersPage() {
           {editing && editing.kind !== "pr" && (
             <div className="space-y-1.5 sm:col-span-2">
               <span className="text-xs font-semibold text-muted-foreground">Order type</span>
-              <div role="radiogroup" aria-label="Order type" className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-muted">
+              <div role="radiogroup" aria-label="Order type" className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-muted">
                 {ORDER_TYPES.map(option => {
                   const locked = option.value !== "delivery" && Boolean(editing.courierTrackingCode);
                   return (
@@ -1441,7 +1441,7 @@ export default function CustomersPage() {
                 <p className="text-[12px] text-muted-foreground">
                   {editType === "delivery"
                     ? "Becomes a delivery: add the address, delivery charge and COD below."
-                    : `Becomes ${editType === "yango" ? "a Yango order" : "a walk-in"}: paid and handed over, with no delivery charge or COD.`}
+                    : `Becomes ${editType === "walkin" ? "a walk-in" : `a ${instantCourierLabel(editType)} order`}: paid and handed over, with no delivery charge or COD.`}
                 </p>
               )}
             </div>

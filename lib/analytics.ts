@@ -199,14 +199,14 @@ export type ChannelKey = "website" | "upaya" | "instant" | "store" | "delivery";
 export const CHANNEL_LABELS: Record<ChannelKey, string> = {
   website: "Website orders",
   upaya: "Upaya delivery",
-  instant: "Yango",
+  instant: "Yango / Pathao",
   store: "In store",
   delivery: "Other shop delivery",
 };
 export const CHANNEL_NOTES: Record<ChannelKey, string> = {
   website: "Placed on the website",
   upaya: "Shop orders sent with Upaya",
-  instant: "Walk-in sales sent with Yango",
+  instant: "Walk-in sales sent with Yango or Pathao",
   store: "Walk-in sales at the till",
   delivery: "Other shop deliveries",
 };
@@ -219,6 +219,15 @@ export function channelOf(sale: Pick<AnalyticsSale, "source" | "courierTrackingC
   if (!sale.customerAddress?.trim() && !(sale.deliveryAmount > 0)) return "store";
   return "delivery";
 }
+
+/**
+ * A shop sale: a walk-in at the till, or a walk-in sent with Yango or Pathao.
+ * Everything else (website orders, Upaya and other deliveries) is online.
+ */
+export const isShopSale = (sale: Parameters<typeof channelOf>[0]) => {
+  const channel = channelOf(sale);
+  return channel === "store" || channel === "instant";
+};
 
 export type ChannelRow = { key: ChannelKey; label: string; note: string; sales: number; orders: number; previousSales: number | null; previousOrders: number | null };
 
