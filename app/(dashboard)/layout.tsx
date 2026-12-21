@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Dock } from "@/components/shared/Dock";
 import { GlobalSearch } from "@/components/shared/GlobalSearch";
 import { NotesButton } from "@/components/shared/NotesButton";
@@ -45,6 +46,13 @@ export default function DashboardLayout({
 }) {
   const theme = useSyncExternalStore(subscribeToTheme, readTheme, serverTheme);
   const { userId } = useAuth();
+  // The calm black-and-white look is on the dashboard first (see .calm in globals.css).
+  // Also on <html>, so pop-ups (drawn outside this frame) get it too.
+  const calm = usePathname() === "/dashboard";
+  useEffect(() => {
+    document.documentElement.classList.toggle("calm", calm);
+    return () => document.documentElement.classList.remove("calm");
+  }, [calm]);
   // Dashboard is the logo's home only where the owner has unlocked it.
   const ownerUnlocked = useOwnerUnlocked();
 
@@ -72,7 +80,7 @@ export default function DashboardLayout({
   };
 
   return (
-    <div className="flex flex-col h-dvh w-full overflow-hidden bg-background text-foreground">
+    <div className={`flex flex-col h-dvh w-full overflow-hidden bg-background text-foreground${calm ? " calm" : ""}`}>
       {/* Topbar */}
       {/* Taller by the notch/status bar height when the installed app draws under it. */}
       <header

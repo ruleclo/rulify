@@ -23,7 +23,7 @@ const field = "w-full rounded-xl border border-border bg-background px-3 py-2.5 
 const when = (date: Date | string) =>
   new Date(date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-type DialogMode = "out" | "count";
+export type DialogMode = "out" | "count";
 
 export function CashCounter({ className }: { className?: string }) {
   const { cash, sales, loading, refetch } = useResources({ cash: resources.cash, sales: resources.sales });
@@ -169,7 +169,7 @@ export function CashCounter({ className }: { className?: string }) {
   );
 }
 
-function CashDialog({
+export function CashDialog({
   mode, expected, onClose, onSaved,
 }: {
   mode: DialogMode | null;

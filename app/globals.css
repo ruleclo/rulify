@@ -97,6 +97,56 @@
   --sidebar-ring: 0 0% 70%;
 }
 
+/* The calm look (first on the dashboard): white cards on a near-white page,
+   thin light lines, grey text. Colour stays only for problems. */
+.calm {
+  --background: 0 0% 96%;
+  --card: 0 0% 100%;
+  --popover: 0 0% 100%;
+  --secondary: 0 0% 100%;
+  --secondary-foreground: 0 0% 7%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 30%;
+  --border: 0 0% 91%;
+  --input: 0 0% 83%;
+  /* Dashboard chart and dots: shop near-black, online mid grey (told apart by shade, and labelled). */
+  --d-shop: #171717;
+  --d-online: #8c8c8c;
+  --d-grid: #efefef;
+  --d-axis: #d4d4d4;
+  --d-faint: #8f8f8f;
+  --d-hover: #fafafa;
+  --d-barhl: #f2f2f2;
+  --d-bad: #dc2626;
+  --d-warn: #d97706;
+}
+/* Dark mode (the moon button): the black sample, drafts/rulify-colours-1-black.html.
+   Page #0a0a0a, cards #161616, lines #2a2a2a, text #f5f5f5 and #a3a3a3. */
+.dark .calm,
+.dark.calm {
+  --d-shop: #f5f5f5;
+  --d-online: #737373;
+  --d-grid: #222222;
+  --d-axis: #2a2a2a;
+  --d-faint: #737373;
+  --d-hover: #1c1c1c;
+  --d-barhl: #1d1d1d;
+  --d-bad: #f87171;
+  --d-warn: #fbbf24;
+  --background: 0 0% 4%;
+  --foreground: 0 0% 96%;
+  --card: 0 0% 8.6%;
+  --card-foreground: 0 0% 96%;
+  --popover: 0 0% 11%;
+  --popover-foreground: 0 0% 96%;
+  --secondary: 0 0% 11%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 0 0% 11%;
+  --muted-foreground: 0 0% 64%;
+  --border: 0 0% 16.5%;
+  --input: 0 0% 20%;
+}
+
 /* Primary text on dark cards: near-white.
  */
 .dark .text-primary {
