@@ -33,6 +33,8 @@ import { shopOfProducts, useShop } from "@/lib/shop";
 import { addDays, MAX_DAYS_AHEAD, nepalToday, sendOnLabel, type FutureKind } from "@/lib/futureOrders";
 import { creditFor, exchangeableUnits, exchangeOf, unitCredits, unitsInOpenExchanges } from "@/lib/exchange";
 import { Swatch, VariantPicker } from "@/components/shared/VariantStock";
+import { discountLabel, lineDiscountCut, orderDiscountCut, type LineDiscount, type OrderDiscount } from "@/lib/orderDiscount";
+import { DiscountPopover } from "@/components/orders/DiscountPopover";
 
 /** "size", "colour" or "colour and size": what a product makes you choose. */
 const pickAxes = (p: { variants: { size: string; color: string }[] }) => {
@@ -46,10 +48,12 @@ interface CartItem {
   productId: string;
   name: string;
   sku: string;
-  /** The price charged; staff can lower it below listPrice, which shows as a discount. */
+  /** The price charged: listPrice less this line's discount, which shows as a discount. */
   unitPrice: number;
   /** The product's normal selling price. */
   listPrice: number;
+  /** A discount on this line only (Rs off each piece, or a %), as staff typed it. */
+  discount?: LineDiscount | null;
   quantity: number;
   /** For products with sizes: the size/colour row sold, and its label ("M · Navy"). */
   variantId?: string | null;
@@ -165,9 +169,17 @@ export default function SalesPage() {
   const [deliveryAmount, setDeliveryAmount] = useState(0);
   // null means "follow the computed total"; a string is a manual override.
   const [codOverride, setCodOverride] = useState<string | null>(null);
-  // A final total staff typed in, kept with the full total it was typed against so
-  // it lapses by itself when the cart or the delivery charge changes.
-  const [totalOverride, setTotalOverride] = useState<{ value: string; base: number } | null>(null);
+  // The order discount: Rs off, a % of the items, or a lower final total typed into the
+  // Total box (that one lapses by itself when the cart or the delivery charge changes).
+  const [orderDiscount, setOrderDiscount] = useState<OrderDiscount | null>(null);
+  // The discount pop-up: open for the whole order ("order") or one cart line (its lineKey).
+  // `n` changes on every open, so the pop-up starts fresh each time.
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [discountTarget, setDiscountTarget] = useState({ id: "order", n: 0 });
+  const discountAnchor = useRef<HTMLElement | null>(null);
+  // While the amount received is being typed, a total it falls short of isn't questioned yet.
+  const [receivedFocused, setReceivedFocused] = useState(false);
+  const receivedInput = useRef<HTMLInputElement>(null);
   // Walk-in: all cash, all online, or a split of cash + online. Online is mobile banking or eSewa.
   const [walkInPay, setWalkInPay] = useState<"cash" | "online" | "split">("cash");
   const [onlineVia, setOnlineVia] = useState<OnlineVia>("mobile_banking");
@@ -428,11 +440,20 @@ export default function SalesPage() {
     setCart(prev => prev.map(c => (lineKey(c) === lineKey(item) ? { ...c, quantity: Math.max(1, c.quantity + delta) } : c)));
   }
 
-  /** A typed line price, between 0 and the product's normal price. */
-  function setPrice(item: CartItem, value: number) {
-    if (!Number.isFinite(value)) return;
-    const price = Math.max(0, Math.min(value, item.listPrice));
-    setCart(prev => prev.map(c => (lineKey(c) === lineKey(item) ? { ...c, unitPrice: price } : c)));
+  /** Puts a discount on one line (or with null, takes it off); its price follows. */
+  function setLineDiscount(item: CartItem, d: LineDiscount | null) {
+    setCart(prev => prev.map(c => (lineKey(c) === lineKey(item)
+      ? { ...c, discount: d, unitPrice: Math.max(0, c.listPrice - lineDiscountCut(d, c.listPrice)) }
+      : c)));
+    setCodOverride(null);
+  }
+
+  /** Opens the discount pop-up under `anchor`, for the order or one line; tapping the same one again closes it. */
+  function openDiscount(id: string, anchor: HTMLElement) {
+    if (discountOpen && discountTarget.id === id) return setDiscountOpen(false);
+    discountAnchor.current = anchor;
+    setDiscountTarget(t => ({ id, n: t.n + 1 }));
+    setDiscountOpen(true);
   }
 
   /**
@@ -460,7 +481,10 @@ export default function SalesPage() {
   }
 
   function removeFromCart(item: CartItem) {
+    if (discountOpen && discountTarget.id === lineKey(item)) setDiscountOpen(false);
     setCart(prev => prev.filter(c => lineKey(c) !== lineKey(item)));
+    // The last item gone: the next order starts without this one's discount.
+    if (rawCart.every(c => lineKey(c) === lineKey(item))) setOrderDiscount(null);
   }
 
   function fillCustomerFrom(previous: Sale) {
@@ -595,12 +619,18 @@ export default function SalesPage() {
   const total = subtotal - discountAmount - exchangeCredit;
   const delivery = walkIn || pr ? 0 : deliveryAmount;
   const fullTotal = total + delivery;
-  // Staff can type a lower final total; the gap is recorded as discount. It can't go
-  // above the full price (that would be a negative discount) or below the delivery charge.
-  const totalEdit = !pr && totalOverride && totalOverride.base === fullTotal ? totalOverride : null;
+  // The order discount (Rs, % or a lower total typed in) comes off the items, never the
+  // delivery charge, and is recorded as discount. It can't be more than the items.
+  const discountOn = pr || cart.length === 0 ? null : orderDiscount;
+  const totalCut = orderDiscountCut(discountOn, total, delivery);
+  const grandTotal = fullTotal - totalCut;
+  const totalEdit = discountOn?.kind === "total" && discountOn.base === fullTotal ? discountOn : null;
   const typedTotal = totalEdit ? parseFloat(totalEdit.value) : NaN;
-  const grandTotal = Number.isFinite(typedTotal) ? Math.min(fullTotal, Math.max(delivery, typedTotal)) : fullTotal;
-  const totalCut = fullTotal - grandTotal;
+  /** Sets (or with null, removes) the order discount; COD then follows the new total. */
+  const changeDiscount = (d: OrderDiscount | null) => {
+    setOrderDiscount(d);
+    setCodOverride(null);
+  };
   // QR orders are paid up front, so the rider collects nothing.
   // Walk-in picks Cash or QR; a paid-in-full delivery is recorded like a QR prepayment (nothing to collect).
   // Split: cash typed, online defaults to the rest of the total.
@@ -623,12 +653,15 @@ export default function SalesPage() {
     : deliveryPay === "partial"
       ? Math.max(0, grandTotal - advancePaid).toFixed(2)
       : codOverride ?? grandTotal.toFixed(2);
-  // Walk-in: what the customer actually handed over (cash or QR). Less than the
-  // total means the rest was let go, so it's recorded as a discount.
+  // Walk-in: what the customer actually handed over (cash or QR). Less than the total
+  // isn't taken as a discount by itself: a typing slip would become one. Staff are asked
+  // first, and a yes moves the gap into the order discount.
   const cashGiven = walkInPay === "split" ? (splitCash.trim() || splitOnline.trim() ? splitCashAmt + splitOnlineAmt : NaN) : parseFloat(cashReceived);
   const received = walkIn && Number.isFinite(cashGiven) && cashGiven >= 0 ? cashGiven : null;
-  const shortDiscount = received !== null && received < grandTotal ? grandTotal - received : 0;
-  const amountDue = pr ? 0 : grandTotal - shortDiscount;
+  const receivedShort = !pr && received !== null && received > 0 && received < grandTotal ? Math.round((grandTotal - received) * 100) / 100 : 0;
+  const amountDue = pr ? 0 : grandTotal;
+  // The cart line the discount pop-up is open for (null when it's for the whole order).
+  const discountLine = discountTarget.id === "order" ? null : cart.find(c => lineKey(c) === discountTarget.id) ?? null;
   const change = received !== null && received > grandTotal ? received - grandTotal : null;
   const cartUnits = cart.reduce((a, c) => a + c.quantity, 0);
 
@@ -655,7 +688,8 @@ export default function SalesPage() {
     setNotSame([]);
     setDeliveryAmount(0);
     setCodOverride(null);
-    setTotalOverride(null);
+    setOrderDiscount(null);
+    setDiscountOpen(false);
     setWalkInPay("cash");
     setOnlineVia("mobile_banking");
     setSplitCash("");
@@ -703,10 +737,11 @@ export default function SalesPage() {
         setAdvance(String(f.advance));
       } else if (Math.abs(sale.codAmount - (sale.totalAmount + delivery)) > 0.004) setCodOverride(String(sale.codAmount));
     }
-    // Lines are saved at full price with every cut in the discount, so the discount comes back as the typed total.
+    // Lines are saved at full price with every cut in the discount, so the discount comes back in Rs.
     const goods = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
-    if (f.mode !== "pr" && sale.discount > 0 && lines.length === f.lines.length) {
-      setTotalOverride({ value: String(Math.round((sale.totalAmount + delivery) * 100) / 100), base: goods + delivery });
+    const cut = Math.round((goods - sale.totalAmount) * 100) / 100;
+    if (f.mode !== "pr" && sale.discount > 0 && lines.length === f.lines.length && cut > 0) {
+      setOrderDiscount({ kind: "rs", value: String(cut) });
     }
     setFuture(true);
     setFutureKind(f.kind);
@@ -775,6 +810,7 @@ export default function SalesPage() {
       if (!customer.name.trim()) return void toast.error("Enter who the PR order is for.");
     } else if (walkIn) {
       if (received === 0) return void toast.error("Amount received can't be 0.");
+      if (receivedShort > 0) return void toast.error(`${formatNPR(receivedShort)} less than the total was received. Make it a discount, or fix the amount.`);
     } else {
       if (!customer.name.trim()) return void toast.error("Customer name is required.");
       if (!customer.phone.trim()) return void toast.error("Phone number is required.");
@@ -799,12 +835,12 @@ export default function SalesPage() {
       customerAltPhone: customer.altPhone.trim() || undefined,
       customerAddress: walkIn && !instant ? undefined : customer.address.trim() || undefined,
       items: cart.map(c => ({ productId: c.productId, quantity: c.quantity, unitPrice: c.listPrice, variantId: c.variantId ?? null })),
-      discount: discountAmount + exchangeCredit + totalCut + shortDiscount,
+      discount: discountAmount + exchangeCredit + totalCut,
       deliveryAmount: delivery,
       codAmount: walkIn || pr ? 0 : cod,
-      totalAmount: total - totalCut - shortDiscount,
+      totalAmount: total - totalCut,
       paymentMethod: method,
-      payments: walkIn && !pr ? walkInPayments(total - totalCut - shortDiscount) : null,
+      payments: walkIn && !pr ? walkInPayments(total - totalCut) : null,
       walkIn,
       partial: !walkIn && !pr && deliveryPay === "partial",
       courierArea: sending && hub ? { areaId: hub.areaId, locationId: hub.locationId, title: hub.title } : null,
@@ -1373,31 +1409,56 @@ export default function SalesPage() {
                       <span className="text-[11px] font-semibold text-muted-foreground">Cash</span>
                       <span className="relative block">
                         <Banknote size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input type="number" inputMode="decimal" min={0} step="0.01" value={splitCash} onChange={e => setSplitCash(e.target.value)} placeholder="0" className={smallField} />
+                        <input ref={receivedInput} type="number" inputMode="decimal" min={0} step="0.01" value={splitCash} onChange={e => setSplitCash(e.target.value)} onFocus={() => setReceivedFocused(true)} onBlur={() => setReceivedFocused(false)} placeholder="0" className={smallField} />
                       </span>
                     </label>
                     <label className="space-y-1">
                       <span className="text-[11px] font-semibold text-muted-foreground">{PAY_VIA_LABEL[onlineVia]}</span>
                       <span className="relative block">
                         <QrCode size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                        <input type="number" inputMode="decimal" min={0} step="0.01" value={splitOnline} onChange={e => setSplitOnline(e.target.value)} placeholder={Math.max(0, grandTotal - splitCashAmt).toFixed(0)} className={smallField} />
+                        <input type="number" inputMode="decimal" min={0} step="0.01" value={splitOnline} onChange={e => setSplitOnline(e.target.value)} onFocus={() => setReceivedFocused(true)} onBlur={() => setReceivedFocused(false)} placeholder={Math.max(0, grandTotal - splitCashAmt).toFixed(0)} className={smallField} />
                       </span>
                     </label>
                     <p className="col-span-2 text-[11px] text-muted-foreground">
-                      {formatNPR(splitCashAmt)} cash + {formatNPR(splitOnlineAmt)} {PAY_VIA_LABEL[onlineVia]} = {formatNPR(splitCashAmt + splitOnlineAmt)} of {formatNPR(grandTotal)}{splitCashAmt + splitOnlineAmt < grandTotal ? " (less = discount)" : ""}
+                      {formatNPR(splitCashAmt)} cash + {formatNPR(splitOnlineAmt)} {PAY_VIA_LABEL[onlineVia]} = {formatNPR(splitCashAmt + splitOnlineAmt)} of {formatNPR(grandTotal)}
                     </p>
                   </div>
                 )}
                 {walkIn && walkInPay !== "split" && (
                   <label className="space-y-1">
                     <span className="text-[11px] font-semibold text-muted-foreground">
-                      {walkInPay === "online" ? `${PAY_VIA_LABEL[onlineVia]} amount received` : "Cash received"} <span className="font-normal">(less = discount)</span>
+                      {walkInPay === "online" ? `${PAY_VIA_LABEL[onlineVia]} amount received` : "Cash received"}
                     </span>
                     <span className="relative block">
                       <Banknote size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input type="number" inputMode="decimal" min={0} step="0.01" value={cashReceived} onChange={e => setCashReceived(e.target.value)} placeholder={grandTotal.toFixed(0)} className={smallField} />
+                      <input ref={receivedInput} type="number" inputMode="decimal" min={0} step="0.01" value={cashReceived} onChange={e => setCashReceived(e.target.value)} onFocus={() => setReceivedFocused(true)} onBlur={() => setReceivedFocused(false)} placeholder={grandTotal.toFixed(0)} className={cn(smallField, receivedShort > 0 && !receivedFocused && "border-amber-400")} />
                     </span>
                   </label>
+                )}
+                {/* Less than the total received: asked, never taken as a discount by itself. */}
+                {walkIn && receivedShort > 0 && !receivedFocused && (
+                  <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+                    <p><strong>{formatNPR(receivedShort)} less than the total.</strong> Was that a discount?</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => changeDiscount({ kind: "rs", value: String(Math.round((totalCut + receivedShort) * 100) / 100) })}
+                        className="h-8 rounded-lg bg-foreground px-3 text-[11px] font-bold text-background hover:opacity-90"
+                      >
+                        Yes, make it a discount
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (walkInPay === "split") { setSplitCash(""); setSplitOnline(""); } else setCashReceived("");
+                          receivedInput.current?.focus();
+                        }}
+                        className="h-8 rounded-lg border border-amber-300 bg-background px-3 text-[11px] font-semibold text-foreground hover:bg-muted dark:border-amber-900/60"
+                      >
+                        No, fix the amount
+                      </button>
+                    </div>
+                  </div>
                 )}
                 {!walkIn && (<>
                 <label className="space-y-1">
@@ -1599,7 +1660,7 @@ export default function SalesPage() {
             {/* Cart Header */}
             <div className="p-4 border-b border-border/60 flex items-center justify-between">
               <h2 className="font-bold flex items-center gap-2 text-sm"><ShoppingCart size={15} className="text-primary" />Cart ({cartUnits} {cartUnits === 1 ? "item" : "items"})</h2>
-              {cart.length > 0 && <button type="button" onClick={() => setCart([])} className="text-[12px] text-red-600 dark:text-red-400 font-semibold hover:underline">Clear All</button>}
+              {cart.length > 0 && <button type="button" onClick={() => { setCart([]); changeDiscount(null); setDiscountOpen(false); }} className="text-[12px] text-red-600 dark:text-red-400 font-semibold hover:underline">Clear All</button>}
             </div>
 
             {/* Cart Items */}
@@ -1644,30 +1705,29 @@ export default function SalesPage() {
                             </div>
                           )}
                           <p className="mt-1 text-[11px] text-muted-foreground">
-                            {formatNPR(item.listPrice)} each · <span className={cn(inStock - item.quantity <= 0 && "font-semibold text-amber-600 dark:text-amber-400")}>{inStock} in stock</span>
+                            {discounted ? (
+                              <><span className="line-through">{formatNPR(item.listPrice)}</span>{" "}<span className="font-bold text-emerald-700 dark:text-emerald-400">{formatNPR(item.unitPrice)}</span>{discountLabel(item.discount)}</>
+                            ) : formatNPR(item.listPrice)}{" "}
+                            each · <span className={cn("whitespace-nowrap", inStock - item.quantity <= 0 && "font-semibold text-amber-600 dark:text-amber-400")}>{inStock} in stock</span>
                           </p>
                         </div>
-                        <button type="button" onClick={() => removeFromCart(item)} aria-label={`Remove ${item.name}`} title="Remove" className="w-8 h-8 -mr-1 -mt-1 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 shrink-0"><X size={15} /></button>
+                        <div className="flex shrink-0 items-center -mr-1 -mt-1">
+                          {/* A discount on this item only: Rs off each piece, or a %. */}
+                          {!pr && (
+                            <button
+                              type="button"
+                              onClick={e => openDiscount(lineKey(item), e.currentTarget)}
+                              aria-label={discounted ? `Change the discount on ${item.name}` : `Discount ${item.name}`}
+                              title={discounted ? "Change the discount on this item" : "Discount this item"}
+                              className={cn("w-8 h-8 rounded-lg flex items-center justify-center hover:bg-muted", discounted ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground hover:text-foreground")}
+                            >
+                              <Tag size={15} />
+                            </button>
+                          )}
+                          <button type="button" onClick={() => removeFromCart(item)} aria-label={`Remove ${item.name}`} title="Remove" className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10"><X size={15} /></button>
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:pl-[3.75rem]">
-                        <label className="flex flex-col gap-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Price</span>
-                          <span className="relative">
-                            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] text-muted-foreground">Rs</span>
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min={0}
-                              max={item.listPrice}
-                              value={item.unitPrice}
-                              onChange={e => setPrice(item, parseFloat(e.target.value))}
-                              onFocus={e => e.target.select()}
-                              aria-label={`Price of ${item.name}`}
-                              title="Lower the price to give a discount"
-                              className={cn("w-24 h-9 pl-7 pr-2 text-[13px] font-semibold rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none", discounted ? "border-primary/50" : "border-border")}
-                            />
-                          </span>
-                        </label>
                         <div className="flex flex-col gap-1">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Qty</span>
                           <div className="flex items-center gap-1">
@@ -1686,7 +1746,6 @@ export default function SalesPage() {
                           </div>
                         </div>
                         <div className="ml-auto text-right">
-                          {discounted && <p className="text-[11px] text-muted-foreground line-through">{formatNPR(item.listPrice * item.quantity)}</p>}
                           <p className="text-sm font-extrabold text-foreground tabular-nums">{formatNPR(item.unitPrice * item.quantity)}</p>
                         </div>
                       </div>
@@ -1705,30 +1764,56 @@ export default function SalesPage() {
                 <div className="flex justify-between font-extrabold text-base text-foreground pt-1 border-t border-border/60"><span>Charged</span><span>{formatNPR(0)}</span></div>
                 {instantLabel && <div className="flex justify-between text-muted-foreground"><span>Sent with</span><span>{instantLabel}</span></div>}
                 </>) : (<>
-                {discountAmount + totalCut + shortDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-600">
-                    <span>Discount{shortDiscount > 0 && " (paid less)"}</span><span>−{formatNPR(discountAmount + totalCut + shortDiscount)}</span>
-                  </div>
+                {/* Items shows only when something comes off or is added, so the sums add up. */}
+                {(discountAmount > 0 || exchangeCredit > 0 || totalCut > 0 || delivery > 0) && (
+                  <div className="flex justify-between text-muted-foreground"><span>Items</span><span>{formatNPR(subtotal)}</span></div>
+                )}
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-emerald-600"><span>Item discounts</span><span>−{formatNPR(discountAmount)}</span></div>
                 )}
                 {exchangeCredit > 0 && (
                   <div className="flex justify-between gap-3 font-semibold text-teal-700 dark:text-teal-300">
                     <span title={exchangeSale ? `For the items coming back from ${exchangeSale.invoiceNumber}` : undefined}>Exchange credit</span><span>−{formatNPR(exchangeCredit)}</span>
                   </div>
                 )}
+                {/* The order discount, in Rs or %: off the items, never the delivery charge. One line; its pop-up opens on tap. */}
+                {totalCut > 0 ? (
+                  <div className="flex items-center justify-between gap-2 text-emerald-600">
+                    <button
+                      type="button"
+                      onClick={e => openDiscount("order", e.currentTarget)}
+                      title="Change the discount"
+                      className="hover:underline underline-offset-2"
+                    >
+                      Discount{discountLabel(discountOn)}
+                    </button>
+                    <span className="flex items-center gap-1">
+                      −{formatNPR(totalCut)}
+                      <button
+                        type="button"
+                        onClick={() => changeDiscount(null)}
+                        title="Remove the discount"
+                        aria-label="Remove the discount"
+                        className="grid h-5 w-5 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={e => openDiscount("order", e.currentTarget)}
+                    disabled={cart.length === 0}
+                    className="inline-flex items-center gap-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:hover:text-muted-foreground"
+                  >
+                    <Tag size={13} /> Add discount
+                  </button>
+                )}
                 {delivery > 0 && <div className="flex justify-between text-muted-foreground"><span>Delivery</span><span>{formatNPR(delivery)}</span></div>}
                 <div className="flex items-center justify-between gap-2 font-extrabold text-base text-foreground pt-1 border-t border-border/60">
                   <label htmlFor="pos-final-total">Total</label>
                   <span className="flex items-center gap-2">
-                    {totalCut > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTotalOverride(null)}
-                        title={`Back to the full total, ${formatNPR(fullTotal)}`}
-                        className="text-[11px] font-semibold text-muted-foreground underline underline-offset-2 hover:text-foreground"
-                      >
-                        Reset
-                      </button>
-                    )}
                     <span className="relative">
                       <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground">Rs</span>
                       <input
@@ -1739,12 +1824,9 @@ export default function SalesPage() {
                         max={fullTotal}
                         step="0.01"
                         value={totalEdit ? totalEdit.value : String(Math.round(grandTotal * 100) / 100)}
-                        onChange={e => {
-                          setTotalOverride({ value: e.target.value, base: fullTotal });
-                          // COD follows the new total rather than an amount typed earlier.
-                          setCodOverride(null);
-                        }}
-                        onBlur={() => { if (totalEdit && !Number.isFinite(typedTotal)) setTotalOverride(null); }}
+                        // A typed total becomes the discount (shown as "Discount (rounded)" above); COD follows it.
+                        onChange={e => changeDiscount({ kind: "total", value: e.target.value, base: fullTotal })}
+                        onBlur={() => { if (totalEdit && !Number.isFinite(typedTotal)) setOrderDiscount(null); }}
                         onFocus={e => e.target.select()}
                         disabled={cart.length === 0}
                         title="Type a lower final total; the difference is recorded as a discount"
@@ -1762,7 +1844,6 @@ export default function SalesPage() {
                 {refundDue > 0 && (
                   <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">The old item is worth {formatNPR(refundDue)} more than the new one. Give that back to the customer.</p>
                 )}
-                {shortDiscount > 0 && <div className="flex justify-between font-bold text-foreground"><span>Paid</span><span>{formatNPR(amountDue)}</span></div>}
                 {advancePaid > 0 && <div className="flex justify-between text-muted-foreground"><span>Advance paid</span><span>−{formatNPR(advancePaid)}</span></div>}
                 {!walkIn && <div className="flex justify-between font-bold text-primary dark:text-red-400"><span>COD to Collect</span><span>{formatNPR(parseFloat(codAmount) || 0)}</span></div>}
                 {change !== null && (
@@ -1799,6 +1880,32 @@ export default function SalesPage() {
                   : future ? `${editingFuture ? "Save changes" : "Save future order"} · ${pr ? `${cartUnits} item${cartUnits === 1 ? "" : "s"}` : formatNPR(amountDue)}`
                   : pr ? `Record PR order · ${cartUnits} item${cartUnits === 1 ? "" : "s"} free` : `${walkIn ? "Complete Sale" : "Complete Sale & Invoice"} · ${formatNPR(amountDue)}`}
               </Button>
+
+              {/* The discount pop-up, for the order or the line whose tag was tapped. */}
+              {(discountTarget.id === "order" || discountLine) && (
+                <DiscountPopover
+                  key={discountTarget.n}
+                  open={discountOpen && !pr && cart.length > 0}
+                  onClose={() => setDiscountOpen(false)}
+                  anchorRef={discountAnchor}
+                  align={discountLine ? "end" : "start"}
+                  title={discountLine ? `Discount on ${discountLine.name}` : "Discount on the order"}
+                  initial={discountLine
+                    ? discountLine.discount ?? (discountLine.unitPrice < discountLine.listPrice ? { kind: "rs", value: String(Math.round((discountLine.listPrice - discountLine.unitPrice) * 100) / 100) } : null)
+                    : totalCut > 0 && discountOn ? (discountOn.kind === "total" ? { kind: "rs", value: String(totalCut) } : { kind: discountOn.kind, value: discountOn.value }) : null}
+                  maxRs={discountLine ? discountLine.listPrice : total}
+                  hint={discountLine
+                    ? `${formatNPR(discountLine.listPrice)} each${discountLine.quantity > 1 ? ` · ${discountLine.quantity} pieces` : ""}. Rs comes off each piece.`
+                    : `Off the items (${formatNPR(total)}), not the delivery.`}
+                  preview={d => discountLine
+                    ? `${formatNPR(discountLine.listPrice)} → ${formatNPR(discountLine.listPrice - lineDiscountCut(d, discountLine.listPrice))} each`
+                    : `Total ${formatNPR(fullTotal)} → ${formatNPR(fullTotal - orderDiscountCut(d, total, delivery))}`}
+                  onApply={d => (discountLine ? setLineDiscount(discountLine, d) : changeDiscount(d))}
+                  onRemove={discountLine
+                    ? (discountLine.unitPrice < discountLine.listPrice ? () => setLineDiscount(discountLine, null) : undefined)
+                    : (totalCut > 0 ? () => changeDiscount(null) : undefined)}
+                />
+              )}
             </div>
           </div>
 
