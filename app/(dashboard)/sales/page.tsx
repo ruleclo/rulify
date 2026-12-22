@@ -1805,9 +1805,11 @@ export default function SalesPage() {
                     type="button"
                     onClick={e => openDiscount("order", e.currentTarget)}
                     disabled={cart.length === 0}
-                    className="inline-flex items-center gap-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:hover:text-muted-foreground"
+                    aria-label="Discount"
+                    title="Discount"
+                    className="-ml-1.5 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
                   >
-                    <Tag size={13} /> Add discount
+                    <Tag size={15} />
                   </button>
                 )}
                 {delivery > 0 && <div className="flex justify-between text-muted-foreground"><span>Delivery</span><span>{formatNPR(delivery)}</span></div>}

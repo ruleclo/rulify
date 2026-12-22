@@ -1,7 +1,7 @@
 "use client";
 
 // The till's discount pop-up: one Rs | % switch, one number, and Apply. Used for
-// the whole order (from "Add discount" above the Total) and for one cart line
+// the whole order (from the tag button above the Total) and for one cart line
 // (from the tag on the line). It shows what the price becomes before it's applied.
 
 import React, { useEffect, useRef, useState } from "react";
