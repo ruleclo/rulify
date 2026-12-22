@@ -142,6 +142,9 @@ async function tickOffNote(id: string) {
 
 const smallField = "w-full pl-8 pr-3 py-2.5 text-xs rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20";
 
+/** Rs without ".00" on whole amounts, for the cart: Rs. 999 (Rs. 999.50 keeps its paisa). */
+const rsShort = (n: number) => formatNPR(n).replace(/\.00$/, "");
+
 export default function SalesPage() {
   const { products, categories, stocks, sales, loading, refetch } = useResources({
     products: resources.activeProducts,
@@ -175,6 +178,8 @@ export default function SalesPage() {
   // The discount pop-up: open for the whole order ("order") or one cart line (its lineKey).
   // `n` changes on every open, so the pop-up starts fresh each time.
   const [discountOpen, setDiscountOpen] = useState(false);
+  // The total shows as a number; tapping it opens a box to type a lower total.
+  const [editingTotal, setEditingTotal] = useState(false);
   const [discountTarget, setDiscountTarget] = useState({ id: "order", n: 0 });
   const discountAnchor = useRef<HTMLElement | null>(null);
   // While the amount received is being typed, a total it falls short of isn't questioned yet.
@@ -690,6 +695,7 @@ export default function SalesPage() {
     setCodOverride(null);
     setOrderDiscount(null);
     setDiscountOpen(false);
+    setEditingTotal(false);
     setWalkInPay("cash");
     setOnlineVia("mobile_banking");
     setSplitCash("");
@@ -1658,13 +1664,18 @@ export default function SalesPage() {
         <div className="lg:sticky lg:top-0 min-w-0 space-y-3">
           <div ref={cartRef} className="bg-card border border-border/80 rounded-2xl shadow-sm overflow-hidden scroll-mt-3">
             {/* Cart Header */}
-            <div className="p-4 border-b border-border/60 flex items-center justify-between">
-              <h2 className="font-bold flex items-center gap-2 text-sm"><ShoppingCart size={15} className="text-primary" />Cart ({cartUnits} {cartUnits === 1 ? "item" : "items"})</h2>
-              {cart.length > 0 && <button type="button" onClick={() => { setCart([]); changeDiscount(null); setDiscountOpen(false); }} className="text-[12px] text-red-600 dark:text-red-400 font-semibold hover:underline">Clear All</button>}
+            <div className="flex items-center justify-between border-b border-border/60 px-4 py-3.5">
+              <h2 className="flex items-center gap-2 text-[15px] font-bold">
+                <ShoppingCart size={16} />Cart
+                {cartUnits > 0 && (
+                  <span aria-label={`${cartUnits} ${cartUnits === 1 ? "item" : "items"}`} className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-foreground px-1.5 text-[11px] font-bold text-background">{cartUnits}</span>
+                )}
+              </h2>
+              {cart.length > 0 && <button type="button" onClick={() => { setCart([]); changeDiscount(null); setDiscountOpen(false); setEditingTotal(false); }} className="text-[12px] font-semibold text-muted-foreground hover:text-red-600 dark:hover:text-red-400">Clear</button>}
             </div>
 
             {/* Cart Items */}
-            <div className="divide-y divide-border/40 max-h-[28rem] overflow-y-auto">
+            <div className="max-h-[28rem] divide-y divide-border/60 overflow-y-auto px-4">
               {cart.length === 0 ? (
                 <div className="flex flex-col items-center py-10 text-center text-muted-foreground gap-2">
                   <ShoppingCart size={28} className="opacity-30" />
@@ -1676,42 +1687,53 @@ export default function SalesPage() {
                   const product = products.find(p => p.id === item.productId);
                   const { size, color } = itemOptions({ variant: item.variantLabel });
                   const inStock = lineStock(item);
+                  const left = inStock - item.quantity;
+                  // Stock is only worth a word at its limit: the last piece, all of them, or more than there is.
+                  const stockNote = inStock <= 0 ? "None in stock" : left < 0 ? `Only ${inStock} in stock` : left === 0 ? (inStock === 1 ? "Last one" : `All ${inStock} in stock`) : null;
                   const discounted = item.unitPrice < item.listPrice;
                   return (
-                    <div key={lineKey(item)} className="px-4 py-3.5 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <div className="w-12 h-12 shrink-0 rounded-lg bg-primary/10 border border-border/40 flex items-center justify-center overflow-hidden">
-                          {product?.imageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={product.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
-                          ) : (
-                            <Package size={16} className="text-primary/70" />
-                          )}
+                    <div key={lineKey(item)} className="flex gap-3 py-3.5">
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-muted">
+                        {product?.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={product.imageUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                        ) : (
+                          <Package size={16} className="text-muted-foreground" />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2.5">
+                          <p className="min-w-0 break-words text-sm font-semibold leading-snug text-foreground">{item.name}</p>
+                          <p className="shrink-0 text-sm font-bold tabular-nums text-foreground">{rsShort(item.unitPrice * item.quantity)}</p>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold leading-snug text-foreground break-words">{item.name}</p>
-                          {(size || color) && (
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              {size && (
-                                <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground">
-                                  Size <span className="font-extrabold text-foreground">{size}</span>
-                                </span>
-                              )}
-                              {color && (
-                                <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-0.5 text-[11px] font-bold text-foreground">
-                                  <Swatch colour={color} /> {color}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            {discounted ? (
-                              <><span className="line-through">{formatNPR(item.listPrice)}</span>{" "}<span className="font-bold text-emerald-700 dark:text-emerald-400">{formatNPR(item.unitPrice)}</span>{discountLabel(item.discount)}</>
-                            ) : formatNPR(item.listPrice)}{" "}
-                            each · <span className={cn("whitespace-nowrap", inStock - item.quantity <= 0 && "font-semibold text-amber-600 dark:text-amber-400")}>{inStock} in stock</span>
+                        <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[12px] text-muted-foreground">
+                          {size && <span>{size} ·</span>}
+                          {color && <span className="inline-flex items-center gap-1"><Swatch colour={color} />{color} ·</span>}
+                          <span>{rsShort(item.listPrice)} each</span>
+                        </p>
+                        {discounted && (
+                          <p className="mt-0.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            {item.discount?.kind === "pct" ? `${parseFloat(item.discount.value)}% off` : `${rsShort(item.listPrice - item.unitPrice)} off each`}
+                            {" · "}<span className="font-normal text-muted-foreground line-through">{rsShort(item.listPrice * item.quantity)}</span>
                           </p>
-                        </div>
-                        <div className="flex shrink-0 items-center -mr-1 -mt-1">
+                        )}
+                        <div className="mt-2 flex items-center gap-2">
+                          <div className="flex h-8 shrink-0 items-center rounded-full border border-border">
+                            <button type="button" onClick={() => updateQty(item, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.name}`} className="grid h-[30px] w-8 place-items-center rounded-full hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent"><Minus size={13} /></button>
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              value={item.quantity}
+                              onChange={e => setQty(item, parseInt(e.target.value, 10))}
+                              onFocus={e => e.target.select()}
+                              aria-label={`Quantity of ${item.name}`}
+                              className="h-full w-8 bg-transparent text-center text-sm font-bold text-foreground focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                            />
+                            <button type="button" onClick={() => updateQty(item, 1)} aria-label={`Increase ${item.name}`} className="grid h-[30px] w-8 place-items-center rounded-full hover:bg-muted"><Plus size={13} /></button>
+                          </div>
+                          {stockNote && <span className="whitespace-nowrap text-[11px] font-semibold text-amber-700 dark:text-amber-400">{stockNote}</span>}
+                          <div className="-mr-1.5 ml-auto flex shrink-0 items-center">
                           {/* A discount on this item only: Rs off each piece, or a %. */}
                           {!pr && (
                             <button
@@ -1725,28 +1747,7 @@ export default function SalesPage() {
                             </button>
                           )}
                           <button type="button" onClick={() => removeFromCart(item)} aria-label={`Remove ${item.name}`} title="Remove" className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10"><X size={15} /></button>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 sm:pl-[3.75rem]">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Qty</span>
-                          <div className="flex items-center gap-1">
-                            <button type="button" onClick={() => updateQty(item, -1)} disabled={item.quantity <= 1} aria-label={`Decrease ${item.name}`} className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center hover:bg-muted/70 disabled:opacity-40"><Minus size={12} /></button>
-                            <input
-                              type="number"
-                              inputMode="numeric"
-                              min={1}
-                              value={item.quantity}
-                              onChange={e => setQty(item, parseInt(e.target.value, 10))}
-                              onFocus={e => e.target.select()}
-                              aria-label={`Quantity of ${item.name}`}
-                              className="w-11 h-9 text-center text-sm font-bold rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            />
-                            <button type="button" onClick={() => updateQty(item, 1)} aria-label={`Increase ${item.name}`} className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center hover:bg-muted/70"><Plus size={12} /></button>
                           </div>
-                        </div>
-                        <div className="ml-auto text-right">
-                          <p className="text-sm font-extrabold text-foreground tabular-nums">{formatNPR(item.unitPrice * item.quantity)}</p>
                         </div>
                       </div>
                     </div>
@@ -1756,24 +1757,24 @@ export default function SalesPage() {
             </div>
 
             {/* Total + checkout */}
-            <div className="p-4 border-t border-border/60 space-y-2.5">
-              {/* Billing Summary */}
-              <div className="bg-muted/30 rounded-xl p-3 space-y-1.5 text-xs">
+            <div className="p-4 border-t border-border/60 space-y-3">
+              {/* Billing summary: only the lines that apply, then the total (tap it to type a lower one). */}
+              <div className="space-y-1 text-[13px]">
                 {pr ? (<>
-                <div className="flex justify-between text-muted-foreground"><span>Value of goods given</span><span>{formatNPR(total)}</span></div>
-                <div className="flex justify-between font-extrabold text-base text-foreground pt-1 border-t border-border/60"><span>Charged</span><span>{formatNPR(0)}</span></div>
+                <div className="flex justify-between text-muted-foreground"><span>Value of goods given</span><span>{rsShort(total)}</span></div>
+                <div className="flex items-center justify-between pt-1 text-foreground"><span className="text-base font-bold">Charged</span><span className="text-[22px] font-extrabold leading-tight tracking-tight">{rsShort(0)}</span></div>
                 {instantLabel && <div className="flex justify-between text-muted-foreground"><span>Sent with</span><span>{instantLabel}</span></div>}
                 </>) : (<>
                 {/* Items shows only when something comes off or is added, so the sums add up. */}
                 {(discountAmount > 0 || exchangeCredit > 0 || totalCut > 0 || delivery > 0) && (
-                  <div className="flex justify-between text-muted-foreground"><span>Items</span><span>{formatNPR(subtotal)}</span></div>
+                  <div className="flex justify-between text-muted-foreground"><span>Items</span><span>{rsShort(subtotal)}</span></div>
                 )}
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-600"><span>Item discounts</span><span>−{formatNPR(discountAmount)}</span></div>
+                  <div className="flex justify-between text-muted-foreground"><span>Item discounts</span><span>−{rsShort(discountAmount)}</span></div>
                 )}
                 {exchangeCredit > 0 && (
                   <div className="flex justify-between gap-3 font-semibold text-teal-700 dark:text-teal-300">
-                    <span title={exchangeSale ? `For the items coming back from ${exchangeSale.invoiceNumber}` : undefined}>Exchange credit</span><span>−{formatNPR(exchangeCredit)}</span>
+                    <span title={exchangeSale ? `For the items coming back from ${exchangeSale.invoiceNumber}` : undefined}>Exchange credit</span><span>−{rsShort(exchangeCredit)}</span>
                   </div>
                 )}
                 {/* The order discount, in Rs or %: off the items, never the delivery charge. One line; its pop-up opens on tap. */}
@@ -1788,7 +1789,7 @@ export default function SalesPage() {
                       Discount{discountLabel(discountOn)}
                     </button>
                     <span className="flex items-center gap-1">
-                      −{formatNPR(totalCut)}
+                      −{rsShort(totalCut)}
                       <button
                         type="button"
                         onClick={() => changeDiscount(null)}
@@ -1800,24 +1801,26 @@ export default function SalesPage() {
                       </button>
                     </span>
                   </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={e => openDiscount("order", e.currentTarget)}
-                    disabled={cart.length === 0}
-                    aria-label="Discount"
-                    title="Discount"
-                    className="-ml-1.5 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
-                  >
-                    <Tag size={15} />
-                  </button>
-                )}
-                {delivery > 0 && <div className="flex justify-between text-muted-foreground"><span>Delivery</span><span>{formatNPR(delivery)}</span></div>}
-                <div className="flex items-center justify-between gap-2 font-extrabold text-base text-foreground pt-1 border-t border-border/60">
-                  <label htmlFor="pos-final-total">Total</label>
-                  <span className="flex items-center gap-2">
+                ) : null}
+                {delivery > 0 && <div className="flex justify-between text-muted-foreground"><span>Delivery</span><span>{rsShort(delivery)}</span></div>}
+                <div className="flex items-center justify-between gap-2 pt-1 text-foreground">
+                  <span className="flex items-center gap-0.5 text-base font-bold">
+                    Total
+                    {/* The order discount (Rs or %): just the tag, so a customer reading the screen isn't prompted to ask. */}
+                    <button
+                      type="button"
+                      onClick={e => openDiscount("order", e.currentTarget)}
+                      disabled={cart.length === 0}
+                      aria-label="Discount"
+                      title="Discount"
+                      className={cn("grid h-8 w-8 place-items-center rounded-lg hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent", totalCut > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      <Tag size={15} />
+                    </button>
+                  </span>
+                  {editingTotal && cart.length > 0 ? (
                     <span className="relative">
-                      <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-muted-foreground">Rs</span>
+                      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">Rs</span>
                       <input
                         id="pos-final-total"
                         type="number"
@@ -1825,17 +1828,29 @@ export default function SalesPage() {
                         min={delivery}
                         max={fullTotal}
                         step="0.01"
+                        autoFocus
                         value={totalEdit ? totalEdit.value : String(Math.round(grandTotal * 100) / 100)}
                         // A typed total becomes the discount (shown as "Discount (rounded)" above); COD follows it.
                         onChange={e => changeDiscount({ kind: "total", value: e.target.value, base: fullTotal })}
-                        onBlur={() => { if (totalEdit && !Number.isFinite(typedTotal)) setOrderDiscount(null); }}
+                        onBlur={() => { if (totalEdit && !Number.isFinite(typedTotal)) setOrderDiscount(null); setEditingTotal(false); }}
+                        onKeyDown={e => { if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur(); }}
                         onFocus={e => e.target.select()}
-                        disabled={cart.length === 0}
+                        aria-label="Total"
                         title="Type a lower final total; the difference is recorded as a discount"
-                        className={cn("w-28 h-8 pl-7 pr-2 text-right text-sm font-extrabold rounded-lg border bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none", totalCut > 0 ? "border-primary/50" : "border-border")}
+                        className="h-10 w-36 rounded-lg border border-foreground/40 bg-background pl-8 pr-2.5 text-right text-lg font-extrabold focus:outline-none focus:ring-2 focus:ring-primary/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       />
                     </span>
-                  </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingTotal(true)}
+                      disabled={cart.length === 0}
+                      title="Tap to type a lower total; the difference is recorded as a discount"
+                      className="border-b border-dashed border-transparent text-[22px] font-extrabold leading-tight tracking-tight tabular-nums hover:enabled:border-muted-foreground disabled:cursor-default"
+                    >
+                      {rsShort(grandTotal)}
+                    </button>
+                  )}
                 </div>
                 {Number.isFinite(typedTotal) && typedTotal > fullTotal && (
                   <p className="text-[11px] font-medium text-amber-600">The total can&apos;t be more than {formatNPR(fullTotal)}. Raise item prices or the delivery charge instead.</p>
@@ -1846,11 +1861,11 @@ export default function SalesPage() {
                 {refundDue > 0 && (
                   <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">The old item is worth {formatNPR(refundDue)} more than the new one. Give that back to the customer.</p>
                 )}
-                {advancePaid > 0 && <div className="flex justify-between text-muted-foreground"><span>Advance paid</span><span>−{formatNPR(advancePaid)}</span></div>}
-                {!walkIn && <div className="flex justify-between font-bold text-primary dark:text-red-400"><span>COD to Collect</span><span>{formatNPR(parseFloat(codAmount) || 0)}</span></div>}
+                {advancePaid > 0 && <div className="flex justify-between text-muted-foreground"><span>Advance paid</span><span>−{rsShort(advancePaid)}</span></div>}
+                {!walkIn && <div className="flex justify-between font-bold text-primary dark:text-red-400"><span>COD to Collect</span><span>{rsShort(parseFloat(codAmount) || 0)}</span></div>}
                 {change !== null && (
                   <div className="flex justify-between font-bold text-emerald-600">
-                    <span>Change to give</span><span>{formatNPR(change)}</span>
+                    <span>Change to give</span><span>{rsShort(change)}</span>
                   </div>
                 )}
                 {instantLabel && <div className="flex justify-between text-muted-foreground"><span>Sent with</span><span>{instantLabel}</span></div>}
@@ -1873,14 +1888,14 @@ export default function SalesPage() {
                 onClick={handleCheckout}
                 disabled={cart.length === 0}
                 loading={submitting}
-                className="w-full py-3 font-bold"
+                className="h-12 w-full rounded-[14px] text-[15px] font-bold"
               >
-                {!submitting && (exchange ? <ArrowLeftRight size={15} /> : future ? <CalendarClock size={15} /> : pr ? <Gift size={15} /> : <Receipt size={15} />)}
+                {!submitting && (exchange ? <ArrowLeftRight size={16} /> : future ? <CalendarClock size={16} /> : pr ? <Gift size={16} /> : <Receipt size={16} />)}
                 {submitting
                   ? exchange ? "Creating exchange order…" : future ? "Saving future order…" : pr ? "Recording PR order…" : "Completing sale…"
-                  : exchange ? `Create exchange order · ${formatNPR(amountDue)}`
-                  : future ? `${editingFuture ? "Save changes" : "Save future order"} · ${pr ? `${cartUnits} item${cartUnits === 1 ? "" : "s"}` : formatNPR(amountDue)}`
-                  : pr ? `Record PR order · ${cartUnits} item${cartUnits === 1 ? "" : "s"} free` : `${walkIn ? "Complete Sale" : "Complete Sale & Invoice"} · ${formatNPR(amountDue)}`}
+                  : exchange ? `Create exchange order · ${rsShort(amountDue)}`
+                  : future ? `${editingFuture ? "Save changes" : "Save future order"} · ${pr ? `${cartUnits} item${cartUnits === 1 ? "" : "s"}` : rsShort(amountDue)}`
+                  : pr ? `Record PR order · ${cartUnits} item${cartUnits === 1 ? "" : "s"} free` : `${walkIn ? "Complete sale" : "Complete sale & invoice"} · ${rsShort(amountDue)}`}
               </Button>
 
               {/* The discount pop-up, for the order or the line whose tag was tapped. */}
