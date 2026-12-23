@@ -3,28 +3,29 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* #E0E0E0: a plain grey page background */
-  --background: 0 0% 88%;
+  /* #FAF7F0: a soft cream page */
+  --background: 42 50% 96.1%;
   /* Near-black text */
   --foreground: 0 0% 7%;
 
-  /* Light grey (#F2F2F2) → card */
-  --card: 0 0% 95%;
+  /* #FFFEFB: cards a faint warm white on it */
+  --card: 45 100% 99.2%;
   --card-foreground: 0 0% 7%;
 
-  --popover: 0 0% 97%;
+  --popover: 45 100% 99.2%;
   --popover-foreground: 0 0% 7%;
 
   /* #111111 (near-black) → primary */
   --primary: 0 0% 7%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 0 0% 83%;
+  /* #F4F0E6: light cream for chips, tabs and quiet buttons on the cards */
+  --secondary: 43 38.9% 92.9%;
   --secondary-foreground: 0 0% 10%;
 
-  --muted: 0 0% 90%;
-  /* Secondary text: dark enough to read comfortably (about 7:1 on the grey cards) */
-  --muted-foreground: 0 0% 30%;
+  --muted: 43 38.9% 92.9%;
+  /* #55504A: secondary text, a warm dark grey (about 7.9:1 on the cards) */
+  --muted-foreground: 33 6.9% 31.2%;
 
   /* accent same as primary */
   --accent: 0 0% 7%;
@@ -33,9 +34,9 @@
   --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
 
-  /* Light hairline borders */
-  --border: 0 0% 80%;
-  --input: 0 0% 78%;
+  /* #E7E1D4 warm hairline borders, #D8D1C2 for form fields */
+  --border: 41 28.4% 86.9%;
+  --input: 41 22% 80.4%;
   /* near-black → ring */
   --ring: 0 0% 7%;
 
@@ -97,26 +98,16 @@
   --sidebar-ring: 0 0% 70%;
 }
 
-/* The calm look (first on the dashboard): white cards on a near-white page,
-   thin light lines, grey text. Colour stays only for problems. */
+/* The dashboard: the same light colours as every page (above). Its chart and dots: shop near-black,
+   online sage green (told apart by shade and colour, and labelled). Colour stays only for problems. */
 .calm {
-  --background: 0 0% 96%;
-  --card: 0 0% 100%;
-  --popover: 0 0% 100%;
-  --secondary: 0 0% 100%;
-  --secondary-foreground: 0 0% 7%;
-  --muted: 0 0% 96%;
-  --muted-foreground: 0 0% 30%;
-  --border: 0 0% 91%;
-  --input: 0 0% 83%;
-  /* Dashboard chart and dots: shop near-black, online mid grey (told apart by shade, and labelled). */
   --d-shop: #171717;
-  --d-online: #8c8c8c;
-  --d-grid: #efefef;
-  --d-axis: #d4d4d4;
-  --d-faint: #8f8f8f;
-  --d-hover: #fafafa;
-  --d-barhl: #f2f2f2;
+  --d-online: #7f9670;
+  --d-grid: #f0ece3;
+  --d-axis: #e7e1d4;
+  --d-faint: #857f76;
+  --d-hover: #faf7f0;
+  --d-barhl: #f4f0e6;
   --d-bad: #dc2626;
   --d-warn: #d97706;
 }

@@ -16,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     // The page background and the top bar, so the splash screen and status bar match the app.
-    background_color: "#e0e0e0",
-    theme_color: "#efefef",
+    background_color: "#faf7f0",
+    theme_color: "#fefdf9",
     categories: ["business", "productivity"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
