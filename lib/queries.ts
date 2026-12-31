@@ -16,6 +16,7 @@ export function getSuppliers(storeId: string) {
 
 export async function getProducts(storeId: string, includeCostPrice = false) {
   const products = await db.product.findMany({
+    relationLoadStrategy: "join",
     where: { storeId },
     orderBy: { name: "asc" },
     // Stock per size and colour, for clothing.
@@ -46,18 +47,17 @@ const saleInclude = {
   items: { select: { id: true, productId: true, variantId: true, quantity: true, returnedQty: true, unitPrice: true, variant: true, product: { select: { name: true, sku: true } } } },
 } as const;
 
+type BookedSale = { id: string; invoiceNumber: string; createdAt: Date; courierTrackingCode: string | null; courierBookedAt: Date | null };
+
 /**
  * Orders booked with Upaya before the send time was saved (courierBookedAt) get
  * it once, from their "Sent To Upaya" activity entry (the latest, if booked more
  * than once), or their order date when there is none. Analytics counts
- * "Sent with Upaya" by that day. Cheap when there is nothing to fill in.
+ * "Sent with Upaya" by that day. Looks only at the orders just loaded, so it
+ * asks the database nothing when there is nothing to fill in.
  */
-async function fillCourierBookedAt(storeId: string) {
-  const missing = await db.sale.findMany({
-    where: { storeId, courierTrackingCode: { not: null }, courierBookedAt: null },
-    select: { id: true, invoiceNumber: true, createdAt: true },
-    take: 500,
-  });
+async function fillCourierBookedAt(storeId: string, sales: BookedSale[]) {
+  const missing = sales.filter(s => s.courierTrackingCode !== null && s.courierBookedAt === null).slice(0, 500);
   if (missing.length === 0) return;
   const logs = await db.activityLog.findMany({
     where: { storeId, action: "Sent To Upaya", OR: missing.map(s => ({ details: { startsWith: `${s.invoiceNumber} ` } })) },
@@ -66,20 +66,25 @@ async function fillCourierBookedAt(storeId: string) {
   });
   const sentAt = new Map<string, Date>();
   for (const log of logs) sentAt.set(log.details.split(" ")[0], log.createdAt);
-  await db.$transaction(missing.map(s => db.sale.update({ where: { id: s.id }, data: { courierBookedAt: sentAt.get(s.invoiceNumber) ?? s.createdAt } })));
+  const dated = missing.map(sale => ({ sale, at: sentAt.get(sale.invoiceNumber) ?? sale.createdAt }));
+  await db.$transaction(dated.map(({ sale, at }) => db.sale.update({ where: { id: sale.id }, data: { courierBookedAt: at } })));
+  for (const { sale, at } of dated) sale.courierBookedAt = at;
 }
 
 export async function getSales(storeId: string) {
-  await fillCourierBookedAt(storeId).catch(err => console.error("[sales] could not fill Upaya send dates", err));
-  return db.sale.findMany({
+  const sales = await db.sale.findMany({
+    relationLoadStrategy: "join",
     where: { storeId },
     include: saleInclude,
     orderBy: { createdAt: "desc" },
   });
+  await fillCourierBookedAt(storeId, sales).catch(err => console.error("[sales] could not fill Upaya send dates", err));
+  return sales;
 }
 
 export function getPurchaseOrders(storeId: string) {
   return db.purchaseOrder.findMany({
+    relationLoadStrategy: "join",
     where: { storeId },
     include: {
       supplier: { select: { companyName: true } },

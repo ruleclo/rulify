@@ -145,62 +145,60 @@ export async function takeStock(tx: Tx, args: {
   nameOf: (productId: string) => string | undefined;
 }) {
   const { storeId, warehouseId, userId, referenceId, notes, items, nameOf } = args;
+  const products = await tx.product.findMany({
+    where: { storeId, id: { in: items.map(item => item.productId) } },
+    select: { id: true, name: true, minStockLevel: true, lowStockIgnoredQty: true },
+  });
+  const alerts: string[] = [];
   for (const item of items) {
+    let variant: { size: string; color: string; quantity: number; lowStockIgnoredQty: number | null } | undefined;
     if (item.variantId) {
       // Sized product: that size/colour must have enough, checked and taken in one statement.
-      const took = await tx.productVariant.updateMany({
+      [variant] = await tx.productVariant.updateManyAndReturn({
         where: { id: item.variantId, productId: item.productId, storeId, quantity: { gte: item.quantity } },
         data: { quantity: { decrement: item.quantity } },
+        select: { size: true, color: true, quantity: true, lowStockIgnoredQty: true },
       });
-      if (took.count === 0) {
+      if (!variant) {
         throw new UserError(`Not enough stock of that size/colour for "${nameOf(item.productId) ?? "a product in the cart"}". Refresh and adjust the cart.`);
       }
     }
     // The stock check and the decrement are one statement, so two
     // simultaneous checkouts can't both take the last unit.
-    const deducted = await tx.stock.updateMany({
+    const [stock] = await tx.stock.updateManyAndReturn({
       where: { storeId, productId: item.productId, warehouseId, quantity: { gte: item.quantity } },
       data: { quantity: { decrement: item.quantity } },
+      select: { quantity: true },
     });
-    if (deducted.count === 0) {
+    if (!stock) {
       throw new UserError(`Not enough stock for "${nameOf(item.productId) ?? "a product in the cart"}". Refresh and adjust the cart.`);
     }
 
-    await tx.stockMovement.create({
-      data: {
-        storeId,
-        productId: item.productId,
-        quantity: item.quantity,
-        type: MovementType.STOCK_OUT,
-        sourceWhId: warehouseId,
-        referenceId,
-        notes,
-        userId,
-      },
-    });
-
     // Low stock is judged per size/colour for sized products, on the total otherwise.
     // An alert that was ignored stays quiet until the item is restocked.
-    const stock = await tx.stock.findUniqueOrThrow({
-      where: { productId_warehouseId: { productId: item.productId, warehouseId } },
-      select: { quantity: true, product: { select: { name: true, minStockLevel: true, lowStockIgnoredQty: true } } },
-    });
-    const variant = item.variantId
-      ? await tx.productVariant.findUnique({ where: { id: item.variantId }, select: { size: true, color: true, quantity: true, lowStockIgnoredQty: true } })
-      : null;
-    const left = variant ? variant.quantity : stock.quantity;
-    const ignoredAt = variant ? variant.lowStockIgnoredQty : stock.product.lowStockIgnoredQty;
-    if (left < stock.product.minStockLevel && !isIgnored(left, ignoredAt)) {
+    const product = products.find(p => p.id === item.productId);
+    if (!product) continue;
+    const { quantity: left, lowStockIgnoredQty: ignoredAt } = variant ?? { ...stock, lowStockIgnoredQty: product.lowStockIgnoredQty };
+    if (left < product.minStockLevel && !isIgnored(left, ignoredAt)) {
       const part = variant ? [variant.size, variant.color].filter(Boolean).join(" · ") : "";
-      await tx.notification.create({
-        data: {
-          storeId,
-          title: "Low Stock Alert",
-          message: `Stock of "${stock.product.name}"${part ? ` (${part})` : ""} is low (${left} units left).`,
-          type: "warning",
-        },
-      });
+      alerts.push(`Stock of "${product.name}"${part ? ` (${part})` : ""} is low (${left} units left).`);
     }
+  }
+
+  await tx.stockMovement.createMany({
+    data: items.map(item => ({
+      storeId,
+      productId: item.productId,
+      quantity: item.quantity,
+      type: MovementType.STOCK_OUT,
+      sourceWhId: warehouseId,
+      referenceId,
+      notes,
+      userId,
+    })),
+  });
+  if (alerts.length > 0) {
+    await tx.notification.createMany({ data: alerts.map(message => ({ storeId, title: "Low Stock Alert", message, type: "warning" })) });
   }
 }
 

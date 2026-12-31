@@ -15,8 +15,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export type VariantRow = { size: string; color: string; quantity: number };
 
 /** The variant for a size/colour, ignoring case. Missing parts match "" (a product with only sizes, say). */
-export async function findVariant(tx: Tx, productId: string, size?: string | null, color?: string | null) {
-  const variants = await tx.productVariant.findMany({ where: { productId }, select: { id: true, size: true, color: true, quantity: true } });
+export function pickVariant<V extends { size: string; color: string }>(variants: V[], size?: string | null, color?: string | null) {
   return variants.find(v => same(v.size, variantPart(size)) && same(v.color, variantPart(color))) ?? null;
 }
 

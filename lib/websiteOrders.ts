@@ -4,7 +4,7 @@ import { MovementType, type Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { documentStem, lockDocumentNumbering, nextDocumentNumber, WEBSITE_ORDER_NUMBER } from "@/lib/actions/helpers";
 import { customerIdentityKey, findOrCreateCustomerId } from "@/lib/customerIdentity";
-import { findVariant, syncStockTotal } from "@/lib/variants";
+import { pickVariant, syncStockTotal } from "@/lib/variants";
 import { optionsText } from "@/lib/orders";
 
 // Turns a Rule website order into a Rulify Sale. Used by the Sync Website
@@ -253,6 +253,13 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
     const bySku = new Map(products.map(p => [matchKey(p.sku), p.id]));
     const byName = new Map(products.map(p => [matchKey(p.name), p.id]));
 
+    const matchOf = (item: WebsiteOrderItem) =>
+      (item.productSlug ? bySku.get(matchKey(item.productSlug)) : undefined) ?? byName.get(matchKey(item.name));
+    const variants = await tx.productVariant.findMany({
+      where: { productId: { in: row.items.map(matchOf).filter((id): id is string => Boolean(id)) } },
+      select: { id: true, productId: true, size: true, color: true },
+    });
+
     let unmatchedItems = 0;
     const unmatchedNames: string[] = [];
     const itemsData: {
@@ -264,8 +271,7 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
     }[] = [];
     const missingSizes: string[] = [];
     for (const item of row.items) {
-      const matchedId =
-        (item.productSlug ? bySku.get(matchKey(item.productSlug)) : undefined) ?? byName.get(matchKey(item.name));
+      const matchedId = matchOf(item);
 
       let productId = matchedId;
       if (!productId) {
@@ -274,8 +280,9 @@ export function importWebsiteOrder(storeId: string, warehouseId: string, row: We
         productId = await getOrCreatePlaceholderProduct(tx, storeId, item);
       }
 
-      const sized = matchedId ? await findVariant(tx, matchedId, item.size, item.color) : null;
-      const sizeMissing = Boolean(matchedId && !sized && (await tx.productVariant.count({ where: { productId: matchedId } })) > 0);
+      const sizes = variants.filter(v => v.productId === matchedId);
+      const sized = pickVariant(sizes, item.size, item.color);
+      const sizeMissing = !sized && sizes.length > 0;
       const options = optionsText(item.size, item.color, ", ");
       if (sizeMissing) missingSizes.push(`${item.name}${options ? ` (${options})` : ""}`);
       itemsData.push({

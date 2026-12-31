@@ -64,6 +64,7 @@ export async function GET(request: Request) {
   if (!storeId) return NextResponse.json({ error: "No store is set up for website products." }, { status: 503 });
 
   const products = await db.product.findMany({
+    relationLoadStrategy: "join",
     where: { storeId, status: "active", NOT: { sku: { startsWith: "WEBSITE-UNMATCHED-" } } },
     select: {
       id: true, name: true, sku: true, sellingPrice: true, imageUrl: true, category: { select: { name: true } },

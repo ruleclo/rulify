@@ -8,6 +8,7 @@ import { guarded, UserError } from "@/lib/actions/result";
 import {
   COURIER_COMMENT_MAX, courierCodAmount, courierMobile, courierReference, courierStillOpen, DOOR_TO_DOOR, isCourierService, splitCourierAddress, type CourierOrderForm,
 } from "@/lib/courier";
+import { eachLimited } from "@/lib/eachLimited";
 import { instantCourierLabel, itemName } from "@/lib/orders";
 import { exchangeLineName, exchangeOf, type SaleExchange } from "@/lib/exchange";
 import { commentWriter, courierEnabledFor, keepCommentTime, shipmentFields, syncShipment } from "@/lib/courierSync";
@@ -344,24 +345,27 @@ export async function addCourierComment(saleId: string, comment: string) {
 export async function refreshCourierShipments() {
   return guarded("Could not refresh shipments.", async () => {
     const tenant = await requireCourierTenant();
-    // Stays well inside Upaya's 100 requests a minute. Oldest checks go first,
-    // so repeated presses work through a longer list.
+    // Oldest checks go first, so repeated presses work through a longer list.
     const open = await db.sale.findMany({
       where: { storeId: tenant.storeId, courierTrackingCode: { not: null }, ...courierStillOpen },
       orderBy: { courierCheckedAt: { sort: "asc", nulls: "first" } },
       take: 40,
-      select: shipmentFields,
+      select: { ...shipmentFields, courierCheckedAt: true },
     });
+    // Upaya allows 100 requests a minute: a parcel asked about in the last one isn't asked about again.
+    const recent = Date.now() - 60_000;
+    const due = open.filter(sale => !sale.courierCheckedAt || sale.courierCheckedAt.getTime() < recent);
 
     let updated = 0;
     let failed = 0;
-    for (const sale of open) {
+    // A few at a time: one by one, a full list kept every other action in the app waiting.
+    await eachLimited(due, 5, async sale => {
       try {
         if ((await syncShipment(sale)).changed) updated += 1;
       } catch {
         failed += 1;
       }
-    }
+    });
 
     if (updated > 0) {
       revalidatePath("/customers");

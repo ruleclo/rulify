@@ -1,6 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
-import { updateSession } from '@/utils/supabase/middleware'
 import { verifyOwnerToken } from '@/lib/ownerAccess'
 import { isOwnerPath, LOCKED_HOME, OWNER_COOKIE, OWNER_HINT_COOKIE } from '@/lib/ownerPaths'
 
@@ -32,10 +31,7 @@ export default clerkMiddleware(async (auth, request) => {
     return locked
   }
 
-  // Refresh the Supabase session cookies so both Clerk and Supabase session logic runs.
-  const supabaseResponse = await updateSession(request)
-
-  return supabaseResponse
+  return NextResponse.next()
 })
 
 export const config = {

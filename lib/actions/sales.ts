@@ -940,6 +940,7 @@ async function createSaleForTenant(data: SaleCreationInput, tenant: Tenant, sche
       };
 
       const newSale = await tx.sale.create({
+        relationLoadStrategy: "join",
         data: {
           storeId,
           invoiceNumber,

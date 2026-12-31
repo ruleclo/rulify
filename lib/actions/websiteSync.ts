@@ -15,14 +15,14 @@ import { revalidatePath } from "next/cache";
 const RULE_SUPABASE_URL = process.env.RULE_SUPABASE_URL;
 const RULE_SUPABASE_SERVICE_ROLE_KEY = process.env.RULE_SUPABASE_SERVICE_ROLE_KEY;
 
-async function fetchWebsiteOrders(): Promise<WebsiteOrderRow[]> {
+async function readWebsiteOrders<T>(query: string): Promise<T[]> {
   if (!RULE_SUPABASE_URL || !RULE_SUPABASE_SERVICE_ROLE_KEY) {
     throw new UserError("Website sync isn't configured on this server yet.");
   }
   let res: Response;
   try {
     res = await fetch(
-      `${RULE_SUPABASE_URL}/rest/v1/orders?select=*&order=created_at.asc`,
+      `${RULE_SUPABASE_URL}/rest/v1/orders?${query}`,
       {
         headers: {
           apikey: RULE_SUPABASE_SERVICE_ROLE_KEY,
@@ -42,9 +42,11 @@ async function fetchWebsiteOrders(): Promise<WebsiteOrderRow[]> {
   return res.json();
 }
 
+/** The orders Rulify doesn't have yet, oldest first. Only those are read in full; for the rest, the number is enough. */
 async function getUnimportedOrders(storeId: string) {
-  const [allOrders, importedSales, deletedIds] = await Promise.all([
-    fetchWebsiteOrders(),
+  const [placed, importedSales, deletedIds] = await Promise.all([
+    // Newest first: Supabase sends 1,000 rows at most, and new orders are the ones that matter.
+    readWebsiteOrders<{ order_id: string }>("select=order_id&order=created_at.desc"),
     db.sale.findMany({
       where: { storeId, externalOrderId: { not: null } },
       select: { externalOrderId: true },
@@ -53,7 +55,14 @@ async function getUnimportedOrders(storeId: string) {
     deletedWebsiteOrderIds(storeId),
   ]);
   const importedIds = new Set(importedSales.map(s => s.externalOrderId));
-  return allOrders.filter(row => !importedIds.has(row.order_id) && !deletedIds.has(row.order_id));
+  const missing = placed.map(row => row.order_id).filter(id => !importedIds.has(id) && !deletedIds.has(id)).reverse();
+
+  const orders: WebsiteOrderRow[] = [];
+  for (let i = 0; i < missing.length; i += 50) {
+    const ids = missing.slice(i, i + 50).map(id => `"${id.replace(/["\\]/g, "\\$&")}"`).join(",");
+    orders.push(...await readWebsiteOrders<WebsiteOrderRow>(`select=*&order_id=in.(${encodeURIComponent(ids)})&order=created_at.asc`));
+  }
+  return orders;
 }
 
 export async function syncWebsiteOrders() {

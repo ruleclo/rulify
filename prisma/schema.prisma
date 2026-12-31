@@ -5,9 +5,11 @@ datasource db {
 }
 
 generator client {
-  provider      = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Loads an order with its items in one query (relationLoadStrategy: "join").
+  previewFeatures = ["relationJoins"]
   // The second one is what Netlify's servers run.
-  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
 }
 
 enum Role {

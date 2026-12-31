@@ -30,6 +30,7 @@ export const getTenant = cache(async (): Promise<Tenant | null> => {
   const userId = localUserId(clerkUserId);
 
   const existing = await db.user.findUnique({
+    relationLoadStrategy: "join",
     where: { id: userId },
     include: { store: { select: { id: true, name: true } } },
   });
