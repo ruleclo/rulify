@@ -35,6 +35,9 @@ import { creditFor, exchangeableUnits, exchangeOf, unitCredits, unitsInOpenExcha
 import { Swatch, VariantPicker } from "@/components/shared/VariantStock";
 import { discountLabel, lineDiscountCut, orderDiscountCut, type LineDiscount, type OrderDiscount } from "@/lib/orderDiscount";
 import { DiscountPopover } from "@/components/orders/DiscountPopover";
+import { ShopPrice } from "@/components/shared/ShopPrice";
+import { useWebsiteDiscounts } from "@/lib/useWebsiteDiscounts";
+import { websiteLineDiscount } from "@/lib/websiteDiscounts";
 
 /** "size", "colour" or "colour and size": what a product makes you choose. */
 const pickAxes = (p: { variants: { size: string; color: string }[] }) => {
@@ -54,6 +57,8 @@ interface CartItem {
   listPrice: number;
   /** A discount on this line only (Rs off each piece, or a %), as staff typed it. */
   discount?: LineDiscount | null;
+  /** Follows the website's discount for this product, until staff set or remove one by hand. */
+  followWebsite?: boolean;
   quantity: number;
   /** For products with sizes: the size/colour row sold, and its label ("M · Navy"). */
   variantId?: string | null;
@@ -152,6 +157,7 @@ export default function SalesPage() {
     stocks: resources.stocks,
     sales: resources.sales,
   });
+  const { byProduct: websiteDiscounts, failed: discountsFailed, retry: retryDiscounts } = useWebsiteDiscounts(products);
   const store = useStoreProfile();
   const shop = useShop();
 
@@ -362,8 +368,13 @@ export default function SalesPage() {
   const cart = useMemo(() => {
     if (loading) return rawCart;
     const ids = new Set(products.map(p => p.id));
-    return rawCart.every(c => ids.has(c.productId)) ? rawCart : rawCart.filter(c => ids.has(c.productId));
-  }, [loading, products, rawCart]);
+    // Worked out here, not saved in the cart, so a website discount that starts or ends updates open carts too.
+    return rawCart.filter(c => ids.has(c.productId)).map(c => {
+      if (!c.followWebsite || mode === "pr") return c;
+      const discount = websiteLineDiscount(websiteDiscounts.get(c.productId), c.listPrice);
+      return { ...c, discount, unitPrice: c.listPrice - lineDiscountCut(discount, c.listPrice) };
+    });
+  }, [loading, products, rawCart, websiteDiscounts, mode]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -408,7 +419,7 @@ export default function SalesPage() {
     setCart(prev => {
       const existing = prev.find(c => lineKey(c) === lineKey(line));
       if (existing) return prev.map(c => (lineKey(c) === lineKey(line) ? { ...c, quantity: c.quantity + 1 } : c));
-      return [...prev, { ...line, name: p.name, sku: p.sku, unitPrice: p.sellingPrice, listPrice: p.sellingPrice, quantity: 1, variantLabel: label }];
+      return [...prev, { ...line, name: p.name, sku: p.sku, unitPrice: p.sellingPrice, listPrice: p.sellingPrice, followWebsite: true, quantity: 1, variantLabel: label }];
     });
     setPicking(null);
   }
@@ -448,7 +459,7 @@ export default function SalesPage() {
   /** Puts a discount on one line (or with null, takes it off); its price follows. */
   function setLineDiscount(item: CartItem, d: LineDiscount | null) {
     setCart(prev => prev.map(c => (lineKey(c) === lineKey(item)
-      ? { ...c, discount: d, unitPrice: Math.max(0, c.listPrice - lineDiscountCut(d, c.listPrice)) }
+      ? { ...c, discount: d, followWebsite: false, unitPrice: Math.max(0, c.listPrice - lineDiscountCut(d, c.listPrice)) }
       : c)));
     setCodOverride(null);
   }
@@ -1606,6 +1617,13 @@ export default function SalesPage() {
             ))}
           </div>
 
+          {discountsFailed && (
+            <p role="status" className="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/20 dark:text-amber-300">
+              Couldn&apos;t check the website&apos;s discounts. Check the prices before you complete a sale.
+              <button type="button" onClick={retryDiscounts} className="shrink-0 font-bold underline">Try again</button>
+            </p>
+          )}
+
           <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-2">
             {loading && Array.from({ length: 6 }).map((_, i) => <ProductCardPlaceholder key={i} />)}
             {!loading && displayedProducts.map(p => {
@@ -1639,7 +1657,7 @@ export default function SalesPage() {
                     <p className="text-[12px] font-bold text-foreground line-clamp-2 leading-tight">{p.name}</p>
                   </div>
                   <div className="flex flex-wrap items-center justify-between w-full mt-auto gap-1">
-                    <p className="text-xs font-extrabold text-primary dark:text-red-400">{formatNPR(p.sellingPrice)}</p>
+                    <p className="text-xs font-extrabold text-primary dark:text-red-400"><ShopPrice price={p.sellingPrice} discount={websiteDiscounts.get(p.id)} /></p>
                     <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap", avail <= p.minStockLevel ? "bg-amber-100 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400" : "bg-emerald-100 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400")}>
                       {avail <= 0 ? (restockFuture ? "Out · order" : "Sold out") : `${avail} left`}
                     </span>

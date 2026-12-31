@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import {
   deleteProduct, deleteProducts, ensureDefaultCategories,
 } from "@/app/actions";
-import { cn, formatNPR } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Pulse } from "@/components/shared/Pulse";
 import { PlaceholderRows, PRODUCT_COLUMNS } from "@/components/skeletons/placeholders";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -28,6 +28,8 @@ import { useUrlState } from "@/lib/useUrlState";
 import type { Product } from "@/lib/types";
 import { SHOP_BRAND } from "@/lib/shop";
 import { summarizeVariants, variantCountLabel } from "@/components/shared/VariantStock";
+import { ShopPrice } from "@/components/shared/ShopPrice";
+import { useWebsiteDiscounts } from "@/lib/useWebsiteDiscounts";
 import { StockTableEditor } from "@/components/products/StockTableEditor";
 
 export default function ProductsPage() {
@@ -37,6 +39,7 @@ export default function ProductsPage() {
     suppliers: resources.suppliers,
     stocks: resources.stocks,
   });
+  const { byProduct: websiteDiscounts } = useWebsiteDiscounts(products);
   const [search, setSearch] = useUrlState("q");
   const [activeTab, setActiveTab] = useState("all");
   const [editorTarget, setEditorTarget] = useState<EditorTarget | null>(null);
@@ -376,7 +379,7 @@ export default function ProductsPage() {
                           {/* Phones: price, status and actions here too, so nothing runs off the screen */}
                           <div className="mt-2 flex items-end justify-between gap-2 md:hidden">
                             <div className="min-w-0">
-                              <p className="text-sm font-bold text-foreground">{formatNPR(p.sellingPrice)}</p>
+                              <p className="text-sm font-bold text-foreground"><ShopPrice price={p.sellingPrice} discount={websiteDiscounts.get(p.id)} /></p>
                               {p.status !== "active" && <p className="text-[11px] text-muted-foreground"><span className="rounded-full bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-zinc-500 dark:bg-zinc-800">{p.status}</span></p>}
                             </div>
                             <div className="flex shrink-0 items-center gap-1">
@@ -401,7 +404,7 @@ export default function ProductsPage() {
                       <p className="text-xs text-muted-foreground">{sup?.companyName ?? "—"}</p>
                     </td>
                     <td className="px-4 py-4 text-right hidden md:table-cell">
-                      <p className="font-bold text-foreground">{formatNPR(p.sellingPrice)}</p>
+                      <p className="font-bold text-foreground"><ShopPrice price={p.sellingPrice} discount={websiteDiscounts.get(p.id)} /></p>
                     </td>
                     <td className="px-4 py-4 text-right hidden md:table-cell">
                       <div className="flex flex-col items-end gap-1">

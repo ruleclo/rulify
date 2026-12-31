@@ -24,9 +24,10 @@ export function useSync() {
         syncWebsiteOrders().catch(() => null),
         refreshCourierShipments().catch(() => null),
       ]);
-      await requestSync();
+      const complete = await requestSync();
       const imported = website?.ok ? website.data.imported : 0;
-      toast.success(imported > 0 ? `Synced: ${imported} new website order${imported > 1 ? "s" : ""}.` : "Everything is up to date.");
+      if (!complete) toast.warning("Synced, but some things couldn't be checked. Try again in a moment.");
+      else toast.success(imported > 0 ? `Synced: ${imported} new website order${imported > 1 ? "s" : ""}.` : "Everything is up to date.");
     } catch {
       toast.error("Couldn't sync. Check your connection and try again.");
     } finally {

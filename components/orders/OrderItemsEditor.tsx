@@ -6,7 +6,10 @@ import { Dropdown } from "@/components/shared/Dropdown";
 import { useResources } from "@/lib/useResources";
 import { resources } from "@/lib/resources";
 import { cn, formatNPR } from "@/lib/utils";
-import type { Sale } from "@/lib/types";
+import type { Product, Sale } from "@/lib/types";
+import { lineDiscountCut } from "@/lib/orderDiscount";
+import { useWebsiteDiscounts } from "@/lib/useWebsiteDiscounts";
+import { websiteLineDiscount } from "@/lib/websiteDiscounts";
 
 /** One line of the order being edited. itemId is null for a line added in this edit. */
 export type EditLine = {
@@ -96,6 +99,9 @@ export function OrderItemsEditor({
   onDiscountChange: (value: string) => void;
 }) {
   const { products, stocks, loading } = useResources({ products: resources.products, stocks: resources.stocks });
+  const { byProduct: websiteDiscounts } = useWebsiteDiscounts(products);
+  /** Today's price for an added product: the shop's, less any website discount. */
+  const priceOf = (p: Product) => p.sellingPrice - lineDiscountCut(pr ? null : websiteLineDiscount(websiteDiscounts.get(p.id), p.sellingPrice), p.sellingPrice);
   const [query, setQuery] = useState("");
   // Several orders can be in edit at once on a customer's page, so ids are per editor.
   const discountId = useId();
@@ -139,7 +145,7 @@ export function OrderItemsEditor({
     const variant = product.variants.find(v => v.quantity > 0) ?? product.variants[0] ?? null;
     const variantId = variant?.id ?? null;
     setQuery("");
-    const same = lines.find(l => l.productId === productId && l.variantId === variantId && l.unitPrice === product.sellingPrice);
+    const same = lines.find(l => l.productId === productId && l.variantId === variantId && l.unitPrice === priceOf(product));
     if (same) return update(same.key, { quantity: same.quantity + 1 });
     onLinesChange([
       ...lines,
@@ -151,7 +157,7 @@ export function OrderItemsEditor({
         name: product.name,
         variantLabel: variant ? optionLabel(variant) : null,
         quantity: 1,
-        unitPrice: product.sellingPrice,
+        unitPrice: priceOf(product),
         returnedQty: 0,
       },
     ]);
@@ -293,7 +299,7 @@ export function OrderItemsEditor({
                 >
                   <Package size={14} className="shrink-0 text-primary/70" />
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{p.name}</span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">{formatNPR(p.sellingPrice)} · {stock} in stock</span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground">{formatNPR(priceOf(p))} · {stock} in stock</span>
                   <Plus size={14} className="shrink-0 text-primary" />
                 </button>
               </li>

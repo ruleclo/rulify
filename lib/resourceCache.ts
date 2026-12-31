@@ -90,10 +90,11 @@ export function onSyncRequest(listener: () => Promise<unknown>) {
   };
 }
 
-/** Everything goes stale and whatever is on screen reloads now (the Sync button). */
-export function requestSync() {
+/** Everything goes stale and whatever is on screen reloads now (the Sync button). False if any of it couldn't. */
+export async function requestSync() {
   invalidateAll();
-  return Promise.all([...syncListeners].map(listener => listener().catch(() => {})));
+  const done = await Promise.all([...syncListeners].map(listener => listener().then(() => true, () => false)));
+  return done.every(Boolean);
 }
 
 /** Mark everything stale so each resource refetches on its next read. */

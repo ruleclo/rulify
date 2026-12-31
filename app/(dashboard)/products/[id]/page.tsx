@@ -14,6 +14,8 @@ import { mutate } from "@/lib/mutate";
 import { CostMarginReveal } from "@/components/products/CostMarginReveal";
 import { cn, formatNPR } from "@/lib/utils";
 import { useResources } from "@/lib/useResources";
+import { useWebsiteDiscounts } from "@/lib/useWebsiteDiscounts";
+import { ShopPrice } from "@/components/shared/ShopPrice";
 import { resources } from "@/lib/resources";
 import { customerKey, DELIVERY_STATUSES, DELIVERY_STYLES } from "@/lib/orders";
 import { lowStockLines } from "@/lib/lowStock";
@@ -56,6 +58,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     suppliers: resources.suppliers,
     stocks: resources.stocks,
   });
+  const { byProduct: websiteDiscounts } = useWebsiteDiscounts(products);
   const product = products.find(p => p.id === id) ?? null;
 
   const [history, setHistory] = useState<History | null>(null);
@@ -193,7 +196,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               <span className={cn("rounded-full px-2 py-0.5 font-bold uppercase", product.status === "active" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800")}>{product.status}</span>
             </div>
             <p className="mt-2 text-sm">
-              <span className="font-black">{formatNPR(product.sellingPrice)}</span>
+              <span className="font-black"><ShopPrice price={product.sellingPrice} discount={websiteDiscounts.get(product.id)} /></span>
               <CostMarginReveal productId={product.id} />
             </p>
           </div>
